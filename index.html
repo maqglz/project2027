@@ -22,6 +22,22 @@ h2{font-size:18px;margin:4px 0 13px}h3{font-size:14px;margin:0 0 10px}.check{dis
 button,.btn{cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);padding:11px 13px;font-size:13px}.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}.danger{color:#e4a49c;border-color:#69423e}.full{width:100%}
 input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;outline:none}textarea{min-height:100px;resize:vertical}input:focus,select:focus,textarea:focus{border-color:var(--green2)}.field{margin-bottom:12px}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
 .listitem{padding:12px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}.tag{font-size:10px;border-radius:20px;background:#2c3828;color:var(--green2);padding:4px 8px}.empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:13px}.notice{font-size:11px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
+
+/* Project 2027 — formulário inteligente */
+.subpanel{background:#141a14;border:1px solid var(--line);border-radius:14px;padding:13px;margin:12px 0}
+.subpanel h3{color:var(--green2);margin-bottom:12px}
+.exercise{border:1px solid #354034;border-radius:12px;padding:11px;margin:9px 0;background:#171d17}
+.exercise-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.exercise-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
+.exercise-grid .field{margin:0}
+.exercise-grid input{min-width:0;padding:10px}
+.inline-hint{font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 10px}
+.pill-row{display:flex;gap:7px;flex-wrap:wrap}
+.pill-row span{background:#293429;border:1px solid #3b4938;color:var(--green2);border-radius:20px;padding:5px 9px;font-size:11px}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.form-actions>*{flex:1}
+@media(max-width:420px){.exercise-grid{grid-template-columns:1fr 1fr}.exercise-grid .field:first-child{grid-column:1/-1}.formgrid{gap:8px}.card{padding:13px}}
+
 @media(min-width:650px){main{padding-top:24px}.tabs{left:50%;transform:translateX(-50%);max-width:760px;border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}}
 </style>
 </head>
@@ -46,8 +62,52 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
  <div class="card"><h3>ALIMENTAÇÃO</h3><div class="field"><label>Resumo das refeições / observações</label><textarea id="foodNote" placeholder="Ex.: café da manhã, almoço, lanche, jantar..."></textarea></div><div class="formgrid"><div class="field"><label>Proteína (g), se souber</label><input id="protein" type="number" placeholder="Ex.: 120"></div><div class="field"><label>Calorias, se acompanhar</label><input id="calories" type="number" placeholder="Opcional"></div></div><button class="primary full" onclick="saveFood()">Salvar alimentação</button></div>
 </section>
 <section class="page" id="training">
- <div class="card"><h2>Registrar treinamento</h2><div class="field"><label>Modalidade</label><select id="workType"><option>Musculação</option><option>Corrida</option><option>Muay Thai</option><option>Jiu-jitsu</option><option>Mobilidade</option><option>Outro</option></select></div><div class="formgrid"><div class="field"><label>Data</label><input id="workDate" type="date"></div><div class="field"><label>Duração (min)</label><input id="workDuration" type="number" min="0" placeholder="Ex.: 60"></div></div><div class="formgrid"><div class="field"><label>Distância (km)</label><input id="workKm" type="number" min="0" step="0.01" placeholder="Corrida"></div><div class="field"><label>Carga / referência</label><input id="workLoad" placeholder="Ex.: agachamento 40 kg"></div></div><div class="field"><label>Como foi? Técnica, intensidade, observações</label><textarea id="workNotes" placeholder="Registre o que aprendeu e como se sentiu..."></textarea></div><button class="primary full" onclick="saveWorkout()">Salvar treino</button></div>
- <div class="card"><h2>Treinos recentes</h2><div id="workoutList"></div></div>
+ <div class="card">
+  <h2>Registrar treinamento</h2>
+  <div class="field"><label>Modalidade</label><select id="workType" onchange="updateWorkoutFields()"><option>Musculação</option><option>Corrida</option><option>Muay Thai</option><option>Jiu-jitsu</option><option>Mobilidade</option><option>Outro</option></select></div>
+  <div class="formgrid">
+   <div class="field"><label>Data</label><input id="workDate" type="date"></div>
+   <div class="field"><label>Início</label><input id="workStart" type="time"></div>
+   <div class="field"><label>Fim</label><input id="workEnd" type="time" onchange="calculateDuration()"></div>
+   <div class="field"><label>Duração calculada (min)</label><input id="workDuration" type="number" min="1" max="1440" placeholder="Automática ou manual"></div>
+  </div>
+  <p class="inline-hint">O horário de início é preenchido automaticamente. Ao informar o fim, calculamos a duração; você também pode ajustar manualmente.</p>
+  <div id="strengthFields" class="subpanel">
+   <h3>Musculação</h3>
+   <div class="field"><label>Divisão / grupo muscular</label><select id="workSplit"><option value="">Selecione</option><option>Push — peito, ombros e tríceps</option><option>Pull — costas e bíceps</option><option>Legs — pernas</option><option>Peito</option><option>Costas</option><option>Ombros</option><option>Bíceps e tríceps</option><option>Full body</option><option>Outro</option></select></div>
+   <div class="row"><h3>Exercícios e cargas</h3><button type="button" onclick="addExercise()">＋ Exercício</button></div>
+   <div class="inline-hint">Registre cada exercício, carga utilizada e séries/repetições. Se fizer mais de uma carga, use a maior carga de trabalho ou descreva nas observações.</div>
+   <div id="exerciseList"></div>
+  </div>
+  <div id="runningFields" class="subpanel hidden">
+   <h3>Corrida</h3>
+   <div class="formgrid">
+    <div class="field"><label>Distância (km)</label><input id="runKm" type="number" min="0" step="0.01" placeholder="Ex.: 5.00" oninput="calculatePace()"></div>
+    <div class="field"><label>Tempo total</label><input id="runTime" type="text" placeholder="MM:SS ou HH:MM:SS" oninput="calculatePace()"></div>
+    <div class="field"><label>Ritmo médio (min/km)</label><input id="runPace" readonly placeholder="Calculado automaticamente"></div>
+    <div class="field"><label>Tipo de sessão</label><select id="runKind"><option>Leve / regenerativa</option><option>Longão</option><option>Ritmo / tempo run</option><option>Intervalado</option><option>Teste / prova</option><option>Esteira</option><option>Outro</option></select></div>
+   </div>
+   <div class="inline-hint">Informe a distância e o tempo no formato 30:45 ou 1:05:20 para calcular o ritmo médio.</div>
+  </div>
+  <div id="otherFields" class="subpanel hidden">
+   <h3>Detalhes da sessão</h3>
+   <div class="formgrid">
+    <div class="field"><label>Foco / técnica</label><input id="otherFocus" placeholder="Ex.: técnica, manopla, rola..."></div>
+    <div class="field"><label>Intensidade</label><select id="workIntensity"><option value="">Não informado</option><option>Leve</option><option>Moderada</option><option>Forte</option><option>Muito forte</option></select></div>
+   </div>
+  </div>
+  <div class="subpanel">
+   <h3>Como foi o treino?</h3>
+   <div class="formgrid">
+    <div class="field"><label>Esforço percebido (1 a 10)</label><input id="workEffort" type="number" min="1" max="10" placeholder="Ex.: 7"></div>
+    <div class="field"><label>Disposição</label><select id="workMood"><option value="">Não informado</option><option>Baixa</option><option>Normal</option><option>Boa</option><option>Excelente</option></select></div>
+   </div>
+   <div class="field"><label>Dor, desconforto ou limitação?</label><input id="workPain" placeholder="Ex.: nenhuma / local e intensidade"></div>
+   <div class="field"><label>Observações gerais</label><textarea id="workNotes" placeholder="Técnica, dificuldades, evolução, sensação após o treino..."></textarea></div>
+  </div>
+  <div class="form-actions"><button class="primary" id="saveWorkoutBtn" onclick="saveWorkout()">Salvar treino</button><button type="button" id="cancelWorkoutEdit" class="hidden" onclick="cancelWorkoutEdit()">Cancelar edição</button></div>
+ </div>
+ <div class="card"><div class="row"><h2>Treinos registrados</h2><span class="tag" id="workoutTotal">0 sessões</span></div><div id="workoutList"></div></div>
 </section>
 <section class="page" id="progress">
  <div class="card"><h2>Registrar evolução</h2><div class="field"><label>Data</label><input id="measureDate" type="date"></div><div class="formgrid"><div class="field"><label>Peso (kg)</label><input id="measureWeight" type="number" step="0.1" placeholder="Ex.: 65.2"></div><div class="field"><label>Cintura (cm)</label><input id="measureWaist" type="number" step="0.1"></div><div class="field"><label>Peito (cm)</label><input id="measureChest" type="number" step="0.1"></div><div class="field"><label>Braço (cm)</label><input id="measureArm" type="number" step="0.1"></div><div class="field"><label>Perna (cm)</label><input id="measureLeg" type="number" step="0.1"></div></div><button class="primary full" onclick="saveMeasure()">Salvar evolução</button></div>
@@ -99,13 +159,76 @@ function addHabit(){let n=prompt('Nome do novo hábito:');if(!n||!n.trim())retur
 function addWater(n){let d=dayData(selectedDate);d.water=(d.water||0)+n;persist();renderWater()}
 function renderWater(){let d=dayData(selectedDate),goal=Number(d.waterGoal)||2500;document.getElementById('waterCount').textContent=(d.water||0).toLocaleString('pt-BR')+' ml';document.getElementById('waterGoalText').textContent=goal;document.getElementById('waterBar').style.width=Math.min(100,(d.water||0)/goal*100)+'%'}
 function saveFood(){let d=dayData(selectedDate);d.foodNote=document.getElementById('foodNote').value;d.protein=document.getElementById('protein').value;d.calories=document.getElementById('calories').value;d.waterGoal=Number(document.getElementById('waterGoal').value)||2500;persist();alert('Alimentação salva.')}
-function saveWorkout(){let x={id:Date.now(),type:workType.value,date:workDate.value||iso(),duration:workDuration.value,km:workKm.value,load:workLoad.value,notes:workNotes.value};if(!x.duration&&!x.km&&!x.load&&!x.notes){alert('Preencha ao menos um dado do treino.');return}db.workouts.unshift(x);['workDuration','workKm','workLoad','workNotes'].forEach(id=>document.getElementById(id).value='');persist();alert('Treino registrado.')}
+let editingWorkoutId=null;
+function updateWorkoutFields(){
+ const type=workType.value;
+ strengthFields.classList.toggle('hidden',type!=='Musculação');
+ runningFields.classList.toggle('hidden',type!=='Corrida');
+ otherFields.classList.toggle('hidden',type==='Musculação'||type==='Corrida');
+ if(type==='Musculação'&&!exerciseList.children.length)addExercise();
+}
+function addExercise(data={}){
+ const wrap=document.createElement('div');wrap.className='exercise';
+ wrap.innerHTML=`<div class="exercise-head"><b>Exercício</b><button type="button" class="danger" onclick="this.closest('.exercise').remove()">Remover</button></div>
+ <div class="exercise-grid">
+  <div class="field"><label>Nome</label><input class="ex-name" placeholder="Ex.: supino reto" value="${esc(data.name||'')}"></div>
+  <div class="field"><label>Carga (kg)</label><input class="ex-load" type="number" min="0" step=".5" placeholder="0" value="${esc(data.load||'')}"></div>
+  <div class="field"><label>Séries × reps</label><input class="ex-sets" placeholder="3 × 10" value="${esc(data.sets||'')}"></div>
+ </div>`;
+ exerciseList.appendChild(wrap);
+}
+function calculateDuration(){
+ const a=workStart.value,b=workEnd.value;if(!a||!b)return;
+ let [ah,am]=a.split(':').map(Number),[bh,bm]=b.split(':').map(Number);
+ let mins=bh*60+bm-(ah*60+am);if(mins<0)mins+=1440;
+ if(mins>0&&mins<=1440)workDuration.value=mins;
+}
+function parseRunTime(v){
+ const p=String(v||'').trim().split(':').map(Number);
+ if(p.some(n=>!Number.isFinite(n)||n<0))return null;
+ if(p.length===2&&p[1]<60)return p[0]*60+p[1];
+ if(p.length===3&&p[1]<60&&p[2]<60)return p[0]*3600+p[1]*60+p[2];
+ return null;
+}
+function calculatePace(){
+ const km=Number(runKm.value),secs=parseRunTime(runTime.value);
+ runPace.value=(km>0&&secs>0)?(()=>{let t=Math.round(secs/km),m=Math.floor(t/60),r=t%60;return m+':'+String(r).padStart(2,'0')})():'';
+}
+function clearWorkoutForm(){
+ ['workDuration','workKm','workLoad','workNotes','workPain','workEffort','workStart','workEnd','runKm','runTime','runPace','otherFocus'].forEach(id=>document.getElementById(id).value='');
+ workSplit.value='';runKind.value='Leve / regenerativa';workIntensity.value='';workMood.value='';
+ exerciseList.innerHTML='';editingWorkoutId=null;
+ saveWorkoutBtn.textContent='Salvar treino';cancelWorkoutEdit.classList.add('hidden');
+ workDate.value=iso();workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();
+}
+function saveWorkout(){
+ let type=workType.value,km=type==='Corrida'?runKm.value:'';
+ let exercises=type==='Musculação'?[...exerciseList.querySelectorAll('.exercise')].map(el=>({name:el.querySelector('.ex-name').value.trim(),load:el.querySelector('.ex-load').value,sets:el.querySelector('.ex-sets').value.trim()})).filter(x=>x.name||x.load||x.sets):[];
+ let x={id:editingWorkoutId||Date.now(),type,date:workDate.value||iso(),start:workStart.value,end:workEnd.value,duration:workDuration.value,km,runTime:type==='Corrida'?runTime.value:'',pace:type==='Corrida'?runPace.value:'',runKind:type==='Corrida'?runKind.value:'',split:type==='Musculação'?workSplit.value:'',exercises,focus:otherFocus.value,intensity:workIntensity.value,effort:workEffort.value,mood:workMood.value,pain:workPain.value,notes:workNotes.value};
+ if(!x.duration&&!x.km&&!x.exercises.length&&!x.focus&&!x.notes&&!x.pain){alert('Preencha ao menos um dado do treino.');return}
+ if(x.duration&&(!Number.isFinite(Number(x.duration))||Number(x.duration)<1||Number(x.duration)>1440)){alert('Confira a duração: informe de 1 a 1440 minutos.');return}
+ if(type==='Corrida'&&x.runTime&&!parseRunTime(x.runTime)){alert('Use o tempo no formato MM:SS ou HH:MM:SS.');return}
+ if(editingWorkoutId){let i=db.workouts.findIndex(w=>w.id===editingWorkoutId);if(i>=0)db.workouts[i]=x;}
+ else db.workouts.unshift(x);
+ persist();clearWorkoutForm();alert(editingWorkoutId?'Treino atualizado.':'Treino registrado.');
+}
+function editWorkout(id){
+ let x=db.workouts.find(w=>w.id===id);if(!x)return;
+ editingWorkoutId=id;workType.value=x.type;workDate.value=x.date||iso();workStart.value=x.start||'';workEnd.value=x.end||'';workDuration.value=x.duration||'';
+ updateWorkoutFields();workNotes.value=x.notes||'';workPain.value=x.pain||'';workEffort.value=x.effort||'';workMood.value=x.mood||'';
+ if(x.type==='Musculação'){workSplit.value=x.split||'';exerciseList.innerHTML='';(x.exercises||[]).forEach(e=>addExercise(e));if(!(x.exercises||[]).length&&x.load)addExercise({name:x.load});}
+ else if(x.type==='Corrida'){runKm.value=x.km||'';runTime.value=x.runTime||'';runKind.value=x.runKind||'Leve / regenerativa';calculatePace();}
+ else{otherFocus.value=x.focus||'';workIntensity.value=x.intensity||'';}
+ saveWorkoutBtn.textContent='Salvar alterações';cancelWorkoutEdit.classList.remove('hidden');showPage('training');
+}
+function cancelWorkoutEdit(){clearWorkoutForm()}
 function saveMeasure(){let x={id:Date.now(),date:measureDate.value||iso(),weight:measureWeight.value,waist:measureWaist.value,chest:measureChest.value,arm:measureArm.value,leg:measureLeg.value};if(!Object.values(x).some(v=>v!==''&&v!==x.id&&v!==x.date)){alert('Informe ao menos uma medida.');return}db.measures.unshift(x);['measureWeight','measureWaist','measureChest','measureArm','measureLeg'].forEach(id=>document.getElementById(id).value='');persist();alert('Evolução registrada.')}
 function saveGoals(){db.goals.targetWeight=targetWeight.value;db.goals.targetKm=targetKm.value;persist();alert('Metas salvas.')}
 function saveNote(){let x={id:Date.now(),date:noteDate.value||iso(),category:noteCategory.value,title:noteTitle.value,body:noteBody.value};if(!x.title&&!x.body){alert('Escreva um título ou uma anotação.');return}db.notes.unshift(x);noteTitle.value='';noteBody.value='';persist();alert('Anotação salva.')}
 function removeItem(arr,id){if(confirm('Excluir este registro?')){db[arr]=db[arr].filter(x=>x.id!==id);persist()}}
 function renderLists(){
- workoutList.innerHTML=db.workouts.slice(0,12).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.type)}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${x.duration?esc(x.duration)+' min · ':''}${x.km?esc(x.km)+' km · ':''}${esc(x.load||'')}</div>${x.notes?`<p class="small">${esc(x.notes)}</p>`:''}<button class="danger" onclick="removeItem('workouts',${x.id})">Excluir</button></div>`).join('')||'<div class="empty">Nenhum treino registrado ainda.</div>';
+ workoutTotal.textContent=db.workouts.length+' sessões';
+ workoutList.innerHTML=db.workouts.slice(0,30).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.type)}${x.split?' · '+esc(x.split):''}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${x.duration?esc(x.duration)+' min · ':''}${x.km?esc(x.km)+' km · ':''}${x.pace?'ritmo '+esc(x.pace)+'/km · ':''}${x.start?'início '+esc(x.start):''}</div>${x.exercises?.length?`<div class="small">${x.exercises.map(e=>esc(e.name)+(e.load?' — '+esc(e.load)+' kg':'')+(e.sets?' ('+esc(e.sets)+')':'')).join(' · ')}</div>`:''}${x.focus?`<div class="small">${esc(x.focus)}</div>`:''}${x.pain?`<div class="small">Dor/desconforto: ${esc(x.pain)}</div>`:''}${x.notes?`<p class="small">${esc(x.notes)}</p>`:''}<div class="actions"><button onclick="editWorkout(${x.id})">Editar</button><button class="danger" onclick="removeItem('workouts',${x.id})">Excluir</button></div></div>`).join('')||'<div class="empty">Nenhum treino registrado ainda.</div>';
  measureList.innerHTML=db.measures.slice(0,15).map(x=>`<div class="listitem"><div class="row"><b>${x.weight?esc(x.weight)+' kg':'Medidas corporais'}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${[['Cintura',x.waist],['Peito',x.chest],['Braço',x.arm],['Perna',x.leg]].filter(a=>a[1]).map(a=>a[0]+': '+esc(a[1])+' cm').join(' · ')}</div><button class="danger" onclick="removeItem('measures',${x.id})">Excluir</button></div>`).join('')||'<div class="empty">Nenhuma medida registrada ainda.</div>';
  noteList.innerHTML=db.notes.slice(0,20).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.title||x.category)}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${esc(x.category)}</div><p>${esc(x.body)}</p><button class="danger" onclick="removeItem('notes',${x.id})">Excluir</button></div>`).join('')||'<div class="empty">Seu diário está esperando a primeira anotação.</div>'
 }
@@ -122,7 +245,7 @@ function renderAll(){
 function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='project-2027-backup-'+iso()+'.json';a.click();URL.revokeObjectURL(url)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.days||!x.workouts||!x.measures||!x.notes)throw Error();if(confirm('Importar este backup e substituir os dados atuais?')){db=x;persist();alert('Backup importado.')}}catch(err){alert('Arquivo inválido ou incompatível.')}};r.readAsText(f);e.target.value=''}
 function resetData(){if(confirm('Apagar TODOS os dados salvos neste aparelho? Exporte um backup antes.')){localStorage.removeItem(KEY);db=fresh();persist();alert('Dados apagados.')}}
-function init(){let today=iso();todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;loadCheckForm();renderAll();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
+function init(){let today=iso();todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();renderAll();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
 checkDate.addEventListener('change',()=>{selectedDate=checkDate.value;loadCheckForm();renderAll()});
 init();
 </script>
