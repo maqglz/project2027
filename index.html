@@ -114,9 +114,10 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
  </div>
  <div class="card"><div class="row"><h2>Treinos registrados</h2><span class="tag" id="workoutTotal">0 sessões</span></div><div id="workoutList"></div></div>
 </section>
+<section class="page" id="diet"><div class="card"><h2>Diário alimentar</h2><div class="field"><label>Data</label><input id="dietDate" type="date"></div><div class="field"><label>Refeições e alimentos</label><textarea id="dietMeals" placeholder="Café da manhã, almoço, lanche, jantar..."></textarea></div><div class="formgrid"><div class="field"><label>Calorias (kcal)</label><input id="dietCalories" type="number" min="0"></div><div class="field"><label>Proteína (g)</label><input id="dietProtein" type="number" min="0"></div></div><div class="field"><label>Observações</label><input id="dietNotes" placeholder="Fome, disposição, organização..."></div><button class="primary full" onclick="saveDiet()">Salvar alimentação</button></div><div class="card"><h2>Histórico alimentar</h2><div id="dietList"></div></div></section>
 <section class="page" id="progress">
  <div class="card"><h2>Registrar evolução</h2><div class="field"><label>Data</label><input id="measureDate" type="date"></div><div class="formgrid"><div class="field"><label>Peso (kg)</label><input id="measureWeight" type="number" step="0.1" placeholder="Ex.: 65.2"></div><div class="field"><label>Cintura (cm)</label><input id="measureWaist" type="number" step="0.1"></div><div class="field"><label>Peito (cm)</label><input id="measureChest" type="number" step="0.1"></div><div class="field"><label>Braço (cm)</label><input id="measureArm" type="number" step="0.1"></div><div class="field"><label>Perna (cm)</label><input id="measureLeg" type="number" step="0.1"></div></div><button class="primary full" onclick="saveMeasure()">Salvar evolução</button></div>
- <div class="card"><h2>Histórico corporal</h2><div id="measureList"></div></div>
+ <div class="card"><h2>Fotos de evolução</h2><div class="field"><label>Data da foto</label><input id="photoDate" type="date"></div><div class="field"><label>Selecionar foto</label><input id="photoFile" type="file" accept="image/*"></div><div class="field"><label>Observação</label><input id="photoCaption" placeholder="Ex.: frente, relaxado, mês 1"></div><button class="primary full" onclick="savePhoto()">Adicionar foto</button><p class="notice">As fotos ficam salvas neste navegador. Exporte backups regularmente; imagens deixam o arquivo maior.</p><div id="photoList"></div></div><div class="card"><h2>Histórico corporal</h2><div id="measureList"></div></div>
  <div class="card"><h2>Metas de longo prazo</h2><div class="field"><label>Meta de peso (kg) — opcional</label><input id="targetWeight" type="number" step=".1"></div><div class="field"><label>Meta de corrida / distância (km)</label><input id="targetKm" type="number" step=".1" value="21.1"></div><button onclick="saveGoals()">Salvar metas</button></div>
 </section>
 <section class="page" id="journal">
@@ -132,7 +133,7 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
 <nav class="tabs">
 <button class="active" data-page="dashboard" onclick="showPage('dashboard')"><b>⌂</b>Hoje</button>
 <button data-page="checklist" onclick="showPage('checklist')"><b>✓</b>Checks</button>
-<button data-page="training" onclick="showPage('training')"><b>⌁</b>Treinos</button>
+<button data-page="training" onclick="showPage('training')"><b>⌁</b>Treinos</button><button data-page="diet" onclick="showPage('diet')"><b>◒</b>Dieta</button>
 <button data-page="progress" onclick="showPage('progress')"><b>↗</b>Evolução</button>
 <button data-page="journal" onclick="showPage('journal')"><b>▤</b>Diário</button>
 <button data-page="history" onclick="showPage('history')"><b>⋯</b>Mais</button>
@@ -149,14 +150,14 @@ const defaultHabits=[
  ['mental','Cuidar da saúde mental','Leitura, pausa ou autocuidado']
 ];
 let db=load();
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){return fresh()}}
-function fresh(){return {habits:defaultHabits.map(x=>({id:x[0],name:x[1],desc:x[2]})),days:{},workouts:[],measures:[],notes:[],goals:{targetKm:21.1}}}
+function load(){try{let x=JSON.parse(localStorage.getItem(KEY))||fresh();x.habits||=[];x.days||={};x.workouts||=[];x.measures||=[];x.notes||=[];x.diets||=[];x.photos||=[];x.goals||={targetKm:21.1};return x}catch(e){return fresh()}}
+function fresh(){return {habits:defaultHabits.map(x=>({id:x[0],name:x[1],desc:x[2]})),days:{},workouts:[],measures:[],notes:[],diets:[],photos:[],goals:{targetKm:21.1}}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
 function iso(d=new Date()){let z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
 function dayData(date){if(!db.days[date])db.days[date]={checks:{},water:0,waterGoal:2500,foodNote:'',protein:'',calories:''};return db.days[date]}
 let selectedDate=iso();
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));let names={dashboard:'Seu dia.',checklist:'Check diário.',training:'Treinamentos.',progress:'Evolução.',journal:'Diário.',history:'Histórico.'};document.getElementById('pageTitle').textContent=names[id];if(id==='checklist')loadCheckForm();renderAll();window.scrollTo(0,0)}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));let names={dashboard:'Seu dia.',checklist:'Check diário.',training:'Treinamentos.',diet:'Alimentação.',progress:'Evolução.',journal:'Diário.',history:'Histórico.'};document.getElementById('pageTitle').textContent=names[id];if(id==='checklist')loadCheckForm();renderAll();window.scrollTo(0,0)}
 function renderChecks(container,date,limit){let d=dayData(date),items=db.habits.slice(0,limit||99);container.innerHTML=items.map(h=>`<div class="check"><input type="checkbox" id="c_${h.id}" ${d.checks[h.id]?'checked':''} onchange="toggleCheck('${h.id}',this.checked)"><label for="c_${h.id}">${esc(h.name)}<small>${esc(h.desc||'')}</small></label></div>`).join('')||'<div class="empty">Nenhum hábito cadastrado.</div>'}
 function toggleCheck(id,v){dayData(selectedDate).checks[id]=v;persist()}
 function loadCheckForm(){selectedDate=document.getElementById('checkDate').value||iso();let d=dayData(selectedDate);renderChecks(document.getElementById('checkItems'),selectedDate);document.getElementById('waterGoal').value=d.waterGoal;document.getElementById('foodNote').value=d.foodNote||'';document.getElementById('protein').value=d.protein||'';document.getElementById('calories').value=d.calories||'';renderWater()}
