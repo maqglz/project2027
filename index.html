@@ -328,7 +328,7 @@ textarea{min-height:105px}
    <div class="field"><label>Data</label><input id="workDate" type="date"></div>
    <div class="field"><label>Início</label><input id="workStart" type="time"></div>
    <div class="field"><label>Fim</label><input id="workEnd" type="time" onchange="calculateDuration()"></div>
-   <div class="field"><label>Duração calculada (min)</label><input id="workDuration" type="number" min="1" max="1440" placeholder="Automática ou manual"></div>
+   <div class="field"><label>Duração calculada (HH:MM)</label><input id="workDuration" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" autocomplete="off"></div>
   </div>
   <p class="inline-hint">O horário de início é preenchido automaticamente. Ao informar o fim, calculamos a duração; você também pode ajustar manualmente.</p>
   <div id="strengthFields" class="subpanel">
@@ -489,11 +489,25 @@ function addExercise(data={}){
  </div>`;
  exerciseList.appendChild(wrap);
 }
+function durationMinutes(value){
+ const v=String(value||'').trim();
+ if(!v)return null;
+ const match=v.match(/^(\d{1,2}):(\d{2})$/);
+ if(!match)return null;
+ const hours=Number(match[1]),minutes=Number(match[2]);
+ if(minutes>59||hours>24||(hours===24&&minutes!==0))return null;
+ const total=hours*60+minutes;
+ return total>0&&total<=1440?total:null;
+}
+function durationClock(minutes){
+ const total=Math.max(0,Math.round(Number(minutes)||0));
+ return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
+}
 function calculateDuration(){
  const a=workStart.value,b=workEnd.value;if(!a||!b)return;
  let [ah,am]=a.split(':').map(Number),[bh,bm]=b.split(':').map(Number);
  let mins=bh*60+bm-(ah*60+am);if(mins<0)mins+=1440;
- if(mins>0&&mins<=1440)workDuration.value=mins;
+ if(mins>0&&mins<=1440)workDuration.value=durationClock(mins);
 }
 function parseRunTime(v){
  const p=String(v||'').trim().split(':').map(Number);
@@ -517,9 +531,9 @@ function saveWorkout(){
  let type=workType.value,km=type==='Corrida'?runKm.value:'';
  let exercises=type==='Musculação'?[...exerciseList.querySelectorAll('.exercise')].map(el=>({name:el.querySelector('.ex-name').value.trim(),load:el.querySelector('.ex-load').value,sets:el.querySelector('.ex-sets').value.trim()})).filter(x=>x.name||x.load||x.sets):[];
  let oldRun=editingWorkoutId?db.workouts.find(w=>w.id===editingWorkoutId):null;
- let x={id:editingWorkoutId||Date.now(),type,date:workDate.value||iso(),start:workStart.value,end:workEnd.value,duration:workDuration.value,km,runTime:type==='Corrida'?runTime.value:'',pace:type==='Corrida'?runPace.value:'',runKind:type==='Corrida'?runKind.value:'',split:type==='Musculação'?workSplit.value:'',exercises,focus:otherFocus.value,intensity:workIntensity.value,effort:workEffort.value,mood:workMood.value,pain:workPain.value,notes:workNotes.value,route:type==='Corrida'?(gpsRouteForSave||oldRun?.route||[]):[]};
+ let durationValue=durationMinutes(workDuration.value);\n let x={id:editingWorkoutId||Date.now(),type,date:workDate.value||iso(),start:workStart.value,end:workEnd.value,duration:durationValue||'',km,runTime:type==='Corrida'?runTime.value:'',pace:type==='Corrida'?runPace.value:'',runKind:type==='Corrida'?runKind.value:'',split:type==='Musculação'?workSplit.value:'',exercises,focus:otherFocus.value,intensity:workIntensity.value,effort:workEffort.value,mood:workMood.value,pain:workPain.value,notes:workNotes.value,route:type==='Corrida'?(gpsRouteForSave||oldRun?.route||[]):[]};
  if(!x.duration&&!x.km&&!x.exercises.length&&!x.focus&&!x.notes&&!x.pain){alert('Preencha ao menos um dado do treino.');return}
- if(x.duration&&(!Number.isFinite(Number(x.duration))||Number(x.duration)<1||Number(x.duration)>1440)){alert('Confira a duração: informe de 1 a 1440 minutos.');return}
+ if(workDuration.value.trim()&&!durationValue){alert('Confira a duração: use o formato HH:MM, por exemplo 01:30.');return}
  if(type==='Corrida'&&x.runTime&&!parseRunTime(x.runTime)){alert('Use o tempo no formato MM:SS ou HH:MM:SS.');return}
  const wasEditing=editingWorkoutId!==null;
  if(wasEditing){let i=db.workouts.findIndex(w=>w.id===editingWorkoutId);if(i>=0)db.workouts[i]=x;}
@@ -528,7 +542,7 @@ function saveWorkout(){
 }
 function editWorkout(id){
  let x=db.workouts.find(w=>w.id===id);if(!x)return;
- editingWorkoutId=id;workType.value=x.type;workDate.value=x.date||iso();workStart.value=x.start||'';workEnd.value=x.end||'';workDuration.value=x.duration||'';
+ editingWorkoutId=id;workType.value=x.type;workDate.value=x.date||iso();workStart.value=x.start||'';workEnd.value=x.end||'';workDuration.value=x.duration?durationClock(x.duration):'';
  updateWorkoutFields();workNotes.value=x.notes||'';workPain.value=x.pain||'';workEffort.value=x.effort||'';workMood.value=x.mood||'';
  if(x.type==='Musculação'){workSplit.value=x.split||'';exerciseList.innerHTML='';(x.exercises||[]).forEach(e=>addExercise(e));if(!(x.exercises||[]).length&&x.load)addExercise({name:x.load});}
  else if(x.type==='Corrida'){runKm.value=x.km||'';runTime.value=x.runTime||'';runKind.value=x.runKind||'Leve / regenerativa';calculatePace();}
@@ -556,7 +570,7 @@ function removeItem(arr,id){if(confirm('Excluir este registro?')){db[arr]=db[arr
 function renderLists(){
  const visibleWorkouts=db.workouts.filter(x=>trainingFilter==='Musculação'?x.type==='Musculação':trainingFilter==='Corrida'?x.type==='Corrida':x.type!=='Musculação'&&x.type!=='Corrida');
  workoutTotal.textContent=visibleWorkouts.length+' sessões';
- workoutList.innerHTML=visibleWorkouts.slice(0,30).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.type)}${x.split?' · '+esc(x.split):''}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${x.duration?esc(x.duration)+' min · ':''}${x.km?esc(x.km)+' km · ':''}${x.pace?'ritmo '+esc(x.pace)+'/km · ':''}${x.start?'início '+esc(x.start):''}</div>${x.exercises?.length?`<div class="small">${x.exercises.map(e=>esc(e.name)+(e.load?' — '+esc(e.load)+' kg':'')+(e.sets?' ('+esc(e.sets)+')':'')).join(' · ')}</div>`:''}${x.focus?`<div class="small">${esc(x.focus)}</div>`:''}${x.pain?`<div class="small">Dor/desconforto: ${esc(x.pain)}</div>`:''}${x.notes?`<p class="small">${esc(x.notes)}</p>`:''}<div class="actions">${x.route?.length?'<button onclick="showRunRoute('+x.id+')">Ver percurso</button>':''}<button onclick="editWorkout(${x.id})">Editar</button><button class="danger" onclick="removeItem('workouts',${x.id})">Excluir</button></div></div>`).join('')||'<div class="empty">Nenhum treino registrado ainda.</div>';
+ workoutList.innerHTML=visibleWorkouts.slice(0,30).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.type)}${x.split?' · '+esc(x.split):''}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${x.duration?esc(durationClock(x.duration))+' h · ':''}${x.km?esc(x.km)+' km · ':''}${x.pace?'ritmo '+esc(x.pace)+'/km · ':''}${x.start?'início '+esc(x.start):''}</div>${x.exercises?.length?`<div class="small">${x.exercises.map(e=>esc(e.name)+(e.load?' — '+esc(e.load)+' kg':'')+(e.sets?' ('+esc(e.sets)+')':'')).join(' · ')}</div>`:''}${x.focus?`<div class="small">${esc(x.focus)}</div>`:''}${x.pain?`<div class="small">Dor/desconforto: ${esc(x.pain)}</div>`:''}${x.notes?`<p class="small">${esc(x.notes)}</p>`:''}<div class="actions">${x.route?.length?'<button onclick="showRunRoute('+x.id+')">Ver percurso</button>':''}<button onclick="editWorkout(${x.id})">Editar</button><button class="danger" onclick="removeItem('workouts',${x.id})">Excluir</button></div></div>`).join('')||'<div class="empty">Nenhum treino registrado ainda.</div>';
  measureList.innerHTML=db.measures.slice(0,15).map(x=>`<div class="listitem"><div class="row"><b>${x.weight?esc(x.weight)+' kg':'Medidas corporais'}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${[['Cintura',x.waist],['Peito',x.chest],['Braço',x.arm],['Perna',x.leg]].filter(a=>a[1]).map(a=>a[0]+': '+esc(a[1])+' cm').join(' · ')}</div><button class="danger" onclick="removeItem('measures',${x.id})">Excluir</button></div>`).join('')||'<div class="empty">Nenhuma medida registrada ainda.</div>';
  dietList.innerHTML=(db.diets||[]).map(x=>'<div class="listitem"><div class="row"><b>Alimentação</b><span class="tag">'+esc(x.date)+'</span></div><div class="small">'+(x.calories?esc(x.calories)+' kcal · ':'')+(x.protein?esc(x.protein)+' g de proteína':'')+'</div><p>'+esc(x.meals)+'</p>'+(x.notes?'<div class="small">'+esc(x.notes)+'</div>':'')+'<button class="danger" onclick="removeItem(\'diets\','+x.id+')">Excluir</button></div>').join('')||'<div class="empty">Nenhum registro alimentar ainda.</div>';
  photoList.innerHTML=(db.photos||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>'<div class="listitem"><div class="row"><b>'+esc(p.caption||'Foto de evolução')+'</b><span class="tag">'+esc(p.date)+'</span></div><img src="'+p.data+'" alt="Foto de evolução" loading="lazy" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin:8px 0"><button class="danger" onclick="deletePhoto('+p.id+')">Excluir foto</button></div>').join('')||'<div class="empty">Adicione fotos para acompanhar sua evolução.</div>';
@@ -658,7 +672,7 @@ function gpsFinish(){
  const finished={...gpsRun,elapsedSeconds:sec,status:'finished'};
  gpsStopWatch();gpsRouteForSave=(finished.route||[]).slice();gpsLastRoute=gpsRouteForSave.slice();
  workType.value='Corrida';workDate.value=finished.date||iso();workStart.value=finished.startClock||new Date().toTimeString().slice(0,5);workEnd.value=new Date().toTimeString().slice(0,5);
- workDuration.value=String(Math.max(1,Math.round(sec/60)));runKm.value=km.toFixed(2);runTime.value=gpsFormatTime(sec);calculatePace();
+ workDuration.value=durationClock(Math.max(1,Math.round(sec/60)));runKm.value=km.toFixed(2);runTime.value=gpsFormatTime(sec);calculatePace();
  gpsRun=null;gpsPersist();saveWorkout();gpsRender();gpsDrawRoute(gpsLastRoute);
 }
 
