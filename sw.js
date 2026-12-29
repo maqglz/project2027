@@ -1,4 +1,4 @@
-const CACHE='project-2027-cache-v13';
+const CACHE='project-2027-cache-v14';
 const FILES=['./','./index.html','./manifest.webmanifest','./assets/project2027-logo.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
