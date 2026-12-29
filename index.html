@@ -67,6 +67,7 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
  <div class="card"><h3>ALIMENTAÇÃO</h3><div class="field"><label>Resumo das refeições / observações</label><textarea id="foodNote" placeholder="Ex.: café da manhã, almoço, lanche, jantar..."></textarea></div><div class="formgrid"><div class="field"><label>Proteína (g), se souber</label><input id="protein" type="number" placeholder="Ex.: 120"></div><div class="field"><label>Calorias, se acompanhar</label><input id="calories" type="number" placeholder="Opcional"></div></div><button class="primary full" onclick="saveFood()">Salvar alimentação</button></div>
 </section>
 <section class="page" id="training">
+ <div class="card"><h2>Áreas de treino</h2><div class="actions"><button onclick="setTrainingFilter('Todos')">Todos</button><button onclick="openWorkoutMode('Musculação')">Musculação</button><button onclick="openWorkoutMode('Corrida')">Corrida</button><button onclick="setTrainingFilter('Lutas')">Lutas</button></div></div>
  <div class="card">
   <h2>Registrar treinamento</h2>
   <div class="field"><label>Modalidade</label><select id="workType" onchange="updateWorkoutFields()"><option>Musculação</option><option>Corrida</option><option>Muay Thai</option><option>Jiu-jitsu</option><option>Mobilidade</option><option>Outro</option></select></div>
