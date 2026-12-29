@@ -1,4 +1,4 @@
-const CACHE='project-2027-cache-v21';
+const CACHE='project-2027-cache-v22';
 const FILES=['./','./index.html','./manifest.webmanifest','./assets/project2027-logo.svg'];
 
 self.addEventListener('install',event=>{
