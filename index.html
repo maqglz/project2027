@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="PROJECT 2027">
 <link rel="manifest" href="manifest.webmanifest">
 <title>PROJECT 2027</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <style>
 :root{--bg:#101310;--panel:#191e19;--panel2:#202720;--line:#303a30;--text:#edf1e9;--muted:#9aa597;--green:#788b53;--green2:#a3b879;--red:#b86b63;--radius:18px}
 :root[data-theme='light']{color-scheme:light;--bg:#eef0e9;--panel:#fff;--panel2:#f1f3ed;--line:#d8ded2;--text:#20271f;--muted:#687365;--green:#647a43;--green2:#536b35;--red:#a94f48}
@@ -37,6 +38,13 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
 .exercise-grid .field{margin:0}
 .exercise-grid input{min-width:0;padding:10px}
 .inline-hint{font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 10px}
+#gpsMap{height:270px;width:100%;border-radius:14px;border:1px solid var(--line);background:var(--panel2);z-index:1}
+.gps-stat{background:var(--panel2);border-radius:13px;padding:12px;min-width:0}
+.gps-stat span{display:block;color:var(--muted);font-size:10px;letter-spacing:.5px}
+.gps-stat strong{display:block;font-size:clamp(21px,6vw,29px);margin-top:5px;font-variant-numeric:tabular-nums}
+.gps-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gps-controls button{min-height:44px}
+.gps-status{font-size:11px;color:var(--muted);line-height:1.45;min-height:16px}
 .pill-row{display:flex;gap:7px;flex-wrap:wrap}
 .pill-row span{background:#293429;border:1px solid #3b4938;color:var(--green2);border-radius:20px;padding:5px 9px;font-size:11px}
 .form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -98,7 +106,27 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
  <div class="card"><h3>ALIMENTAÇÃO</h3><div class="field"><label>Resumo das refeições / observações</label><textarea id="foodNote" placeholder="Ex.: café da manhã, almoço, lanche, jantar..."></textarea></div><div class="formgrid"><div class="field"><label>Proteína (g), se souber</label><input id="protein" type="number" placeholder="Ex.: 120"></div><div class="field"><label>Calorias, se acompanhar</label><input id="calories" type="number" placeholder="Opcional"></div></div><button class="primary full" onclick="saveFood()">Salvar alimentação</button></div>
 </section>
 <section class="page" id="strength"><div id="trainingMountStrength"></div></section>
- <section class="page" id="running"><div id="trainingMountRunning"></div></section>
+ <section class="page" id="running">
+ <div class="card" id="gpsTrackerCard">
+  <div class="row"><div><div class="eyebrow">GPS RUN TRACKER</div><h2 style="margin:5px 0 0">Sua corrida</h2></div><span class="tag" id="gpsBadge">Pronto</span></div>
+  <div class="grid" style="margin:14px 0">
+   <div class="gps-stat"><span>TEMPO</span><strong id="gpsTime">00:00:00</strong></div>
+   <div class="gps-stat"><span>DISTÂNCIA</span><strong id="gpsDistance">0,00 km</strong></div>
+   <div class="gps-stat"><span>PACE MÉDIO</span><strong id="gpsPace">—:— /km</strong></div>
+   <div class="gps-stat"><span>VELOCIDADE</span><strong id="gpsSpeed">0,0 km/h</strong></div>
+  </div>
+  <div id="gpsMap"></div>
+  <p class="gps-status" id="gpsStatus" aria-live="polite">Toque em iniciar e permita o acesso à localização para registrar seu percurso.</p>
+  <div class="gps-controls">
+   <button class="primary" id="gpsStartBtn" onclick="gpsStart()">▶ Iniciar corrida</button>
+   <button id="gpsPauseBtn" class="hidden" onclick="gpsPause()">Ⅱ Pausar</button>
+   <button id="gpsResumeBtn" class="hidden" onclick="gpsResume()">▶ Continuar</button>
+   <button class="danger hidden" id="gpsFinishBtn" onclick="gpsFinish()">■ Finalizar e salvar</button>
+  </div>
+  <p class="notice" style="margin:10px 0 0">O GPS precisa de permissão e conexão HTTPS. Para maior precisão, mantenha o Project 2027 aberto e a tela ligada durante a corrida. O mapa de ruas precisa de internet.</p>
+ </div>
+ <div id="trainingMountRunning"></div>
+</section>
  <section class="page" id="otherTraining"><div id="trainingMountOther"></div></section>
  <div id="trainingWorkspace">
  <div class="card">
@@ -193,6 +221,7 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
 <button data-page="journal" onclick="showPage('journal')"><b>▤</b>Diário</button>
 <button data-page="history" onclick="showPage('history')"><b>⋯</b>Mais</button><button data-page="profile" onclick="showPage('profile')"><b>♙</b>Eu</button>
 </nav>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 const KEY='project2027_v1';
 const defaultHabits=[
@@ -205,6 +234,9 @@ const defaultHabits=[
  ['mental','Cuidar da saúde mental','Leitura, pausa ou autocuidado']
 ];
 let db=load();
+const GPS_KEY='project2027_gps_run_v1';
+let gpsRun=(()=>{try{return JSON.parse(localStorage.getItem(GPS_KEY)||'null')}catch(e){return null}})();
+let gpsWatchId=null,gpsTick=null,gpsMap=null,gpsLine=null,gpsMarker=null,gpsWakeLock=null,gpsRouteForSave=null,gpsLastRoute=db.workouts.find(w=>w.type==='Corrida'&&w.route?.length)?.route||[];
 function load(){try{let x=JSON.parse(localStorage.getItem(KEY))||fresh();x.habits||=[];x.days||={};x.workouts||=[];x.measures||=[];x.notes||=[];x.sleep||=[];x.diets||=[];x.photos||=[];x.goals||={targetKm:21.1};x.profile||={};return x}catch(e){return fresh()}}
 function fresh(){return {habits:defaultHabits.map(x=>({id:x[0],name:x[1],desc:x[2]})),days:{},workouts:[],measures:[],notes:[],sleep:[],diets:[],photos:[],profile:{},goals:{targetKm:21.1}}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
@@ -236,7 +268,7 @@ function showPage(id){
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
  let names={dashboard:'Seu dia.',plan:'Minha planilha.',sleep:'Sono e recuperação.',checklist:'Check diário.',strength:'Musculação.',running:'Corrida.',otherTraining:'Outras modalidades.',diet:'Alimentação.',progress:'Evolução.',journal:'Diário.',history:'Histórico.',profile:'Eu.'};
  document.getElementById('pageTitle').textContent=names[id]||'Project 2027';
- if(id==='checklist')loadCheckForm();if(id==='plan')renderTrainingFiles();if(id==='sleep')loadSleepForm();renderAll();window.scrollTo(0,0)
+ if(id==='checklist')loadCheckForm();if(id==='plan')renderTrainingFiles();if(id==='sleep')loadSleepForm();renderAll();if(id==='running'){setTimeout(()=>{gpsInitMap();if(gpsMap)gpsMap.invalidateSize();gpsDrawRoute(gpsRun?.route?.length?gpsRun.route:gpsLastRoute)},120);gpsRender()}window.scrollTo(0,0)
 }
 function renderChecks(container,date,limit){let d=dayData(date),items=db.habits.slice(0,limit||99);container.innerHTML=items.map(h=>`<div class="check"><input type="checkbox" id="c_${h.id}" ${d.checks[h.id]?'checked':''} onchange="toggleCheck('${h.id}',this.checked)"><label for="c_${h.id}">${esc(h.name)}<small>${esc(h.desc||'')}</small></label></div>`).join('')||'<div class="empty">Nenhum hábito cadastrado.</div>'}
 function toggleCheck(id,v){dayData(selectedDate).checks[id]=v;persist()}
@@ -292,14 +324,15 @@ function clearWorkoutForm(){
 function saveWorkout(){
  let type=workType.value,km=type==='Corrida'?runKm.value:'';
  let exercises=type==='Musculação'?[...exerciseList.querySelectorAll('.exercise')].map(el=>({name:el.querySelector('.ex-name').value.trim(),load:el.querySelector('.ex-load').value,sets:el.querySelector('.ex-sets').value.trim()})).filter(x=>x.name||x.load||x.sets):[];
- let x={id:editingWorkoutId||Date.now(),type,date:workDate.value||iso(),start:workStart.value,end:workEnd.value,duration:workDuration.value,km,runTime:type==='Corrida'?runTime.value:'',pace:type==='Corrida'?runPace.value:'',runKind:type==='Corrida'?runKind.value:'',split:type==='Musculação'?workSplit.value:'',exercises,focus:otherFocus.value,intensity:workIntensity.value,effort:workEffort.value,mood:workMood.value,pain:workPain.value,notes:workNotes.value};
+ let oldRun=editingWorkoutId?db.workouts.find(w=>w.id===editingWorkoutId):null;
+ let x={id:editingWorkoutId||Date.now(),type,date:workDate.value||iso(),start:workStart.value,end:workEnd.value,duration:workDuration.value,km,runTime:type==='Corrida'?runTime.value:'',pace:type==='Corrida'?runPace.value:'',runKind:type==='Corrida'?runKind.value:'',split:type==='Musculação'?workSplit.value:'',exercises,focus:otherFocus.value,intensity:workIntensity.value,effort:workEffort.value,mood:workMood.value,pain:workPain.value,notes:workNotes.value,route:type==='Corrida'?(gpsRouteForSave||oldRun?.route||[]):[]};
  if(!x.duration&&!x.km&&!x.exercises.length&&!x.focus&&!x.notes&&!x.pain){alert('Preencha ao menos um dado do treino.');return}
  if(x.duration&&(!Number.isFinite(Number(x.duration))||Number(x.duration)<1||Number(x.duration)>1440)){alert('Confira a duração: informe de 1 a 1440 minutos.');return}
  if(type==='Corrida'&&x.runTime&&!parseRunTime(x.runTime)){alert('Use o tempo no formato MM:SS ou HH:MM:SS.');return}
  const wasEditing=editingWorkoutId!==null;
  if(wasEditing){let i=db.workouts.findIndex(w=>w.id===editingWorkoutId);if(i>=0)db.workouts[i]=x;}
  else db.workouts.unshift(x);
- persist();clearWorkoutForm();alert(wasEditing?'Treino atualizado.':'Treino registrado.');
+ persist();if(gpsRouteForSave){gpsLastRoute=gpsRouteForSave.slice();gpsRouteForSave=null}clearWorkoutForm();alert(wasEditing?'Treino atualizado.':'Treino registrado.');
 }
 function editWorkout(id){
  let x=db.workouts.find(w=>w.id===id);if(!x)return;
@@ -337,6 +370,106 @@ function renderLists(){
  photoList.innerHTML=(db.photos||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>'<div class="listitem"><div class="row"><b>'+esc(p.caption||'Foto de evolução')+'</b><span class="tag">'+esc(p.date)+'</span></div><img src="'+p.data+'" alt="Foto de evolução" loading="lazy" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin:8px 0"><button class="danger" onclick="deletePhoto('+p.id+')">Excluir foto</button></div>').join('')||'<div class="empty">Adicione fotos para acompanhar sua evolução.</div>';
  noteList.innerHTML=db.notes.slice(0,20).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.title||x.category)}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${esc(x.category)}</div><p>${esc(x.body)}</p><button class="danger" onclick="removeItem('notes',${x.id})">Excluir</button></div>`).join('')||'<div class="empty">Seu diário está esperando a primeira anotação.</div>'
 }
+
+function gpsPersist(){if(gpsRun)localStorage.setItem(GPS_KEY,JSON.stringify(gpsRun));else localStorage.removeItem(GPS_KEY)}
+function gpsElapsed(){if(!gpsRun)return 0;return Math.max(0,Math.floor((gpsRun.elapsedSeconds||0)+(gpsRun.status==='running'&&gpsRun.startedAt?(Date.now()-gpsRun.startedAt)/1000:0)))}
+function gpsFormatTime(sec){let h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}
+function gpsPace(sec,km){if(!km||km<=0)return '—:—';let p=Math.round(sec/km),m=Math.floor(p/60),s=p%60;return m+':'+String(s).padStart(2,'0')}
+function gpsRender(){
+ const active=!!gpsRun,watching=active&&gpsRun.status==='running'&&gpsWatchId!==null;
+ document.getElementById('gpsStartBtn').classList.toggle('hidden',active);
+ document.getElementById('gpsPauseBtn').classList.toggle('hidden',!watching);
+ document.getElementById('gpsResumeBtn').classList.toggle('hidden',!active||watching);
+ document.getElementById('gpsFinishBtn').classList.toggle('hidden',!active);
+ const sec=gpsElapsed(),km=(gpsRun?.distanceM||0)/1000;
+ document.getElementById('gpsTime').textContent=gpsFormatTime(sec);
+ document.getElementById('gpsDistance').textContent=km.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km';
+ document.getElementById('gpsPace').textContent=gpsPace(sec,km)+' /km';
+ document.getElementById('gpsSpeed').textContent=(sec>0?km/(sec/3600):0).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' km/h';
+ document.getElementById('gpsBadge').textContent=!active?'Pronto':watching?'Gravando':gpsRun.status==='paused'?'Pausado':'Retomar GPS';
+ if(!active&&gpsLastRoute.length)document.getElementById('gpsStatus').textContent='Último percurso salvo. Você pode consultá-lo no histórico de corridas.';
+ else if(active&&!watching)document.getElementById('gpsStatus').textContent='Sessão preservada. Toque em continuar para reativar o GPS.';
+}
+function gpsInitMap(){
+ if(gpsMap)return;
+ if(!window.L){document.getElementById('gpsStatus').textContent='O mapa não carregou. Verifique a internet; cronômetro e GPS podem continuar disponíveis.';return}
+ gpsMap=L.map('gpsMap',{zoomControl:true}).setView([-22.25,-43.10],13);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(gpsMap);
+ gpsLine=L.polyline([],{color:'#a3b879',weight:5,opacity:.9}).addTo(gpsMap);
+ gpsMarker=L.circleMarker([0,0],{radius:7,color:'#fff',weight:2,fillColor:'#788b53',fillOpacity:1});
+}
+function gpsDrawRoute(route){
+ if(!route||!route.length)return;
+ gpsInitMap();if(!gpsMap)return;
+ const pts=route.map(p=>[p.lat,p.lng]);gpsLine.setLatLngs(pts);
+ if(pts.length){gpsMarker.setLatLng(pts[pts.length-1]);if(!gpsMap.hasLayer(gpsMarker))gpsMarker.addTo(gpsMap);if(pts.length===1)gpsMap.setView(pts[0],16);else gpsMap.fitBounds(gpsLine.getBounds(),{padding:[24,24]})}
+}
+function gpsHaversine(a,b){
+ const rad=v=>v*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))
+}
+function gpsStartWatch(){
+ if(!navigator.geolocation){document.getElementById('gpsStatus').textContent='Este navegador não oferece acesso ao GPS.';return}
+ if(gpsWatchId!==null)navigator.geolocation.clearWatch(gpsWatchId);
+ gpsWatchId=navigator.geolocation.watchPosition(gpsOnPosition,gpsOnError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+ gpsAcquireWakeLock();gpsRender();
+}
+function gpsOnPosition(pos){
+ if(!gpsRun||gpsRun.status!=='running')return;
+ const c=pos.coords,point={lat:c.latitude,lng:c.longitude,timestamp:pos.timestamp||Date.now(),accuracy:c.accuracy||999};
+ if(point.accuracy>45){document.getElementById('gpsStatus').textContent='Sinal GPS impreciso ('+Math.round(point.accuracy)+' m). Procurando posição melhor…';return}
+ const route=gpsRun.route||(gpsRun.route=[]),last=route[route.length-1];
+ if(last){
+  const meters=gpsHaversine(last,point),seconds=Math.max(.5,(point.timestamp-last.timestamp)/1000),speed=meters/seconds;
+  if(meters<3)return;
+  if(speed>12){document.getElementById('gpsStatus').textContent='Posição GPS instável descartada. Continuando a gravação…';return}
+  gpsRun.distanceM=(gpsRun.distanceM||0)+meters;
+ }
+ route.push(point);if(route.length>5000)route.splice(0,route.length-5000);
+ gpsRun.lastAccuracy=point.accuracy;gpsPersist();gpsRender();gpsInitMap();
+ if(gpsMap){const ll=[point.lat,point.lng];gpsLine.addLatLng(ll);gpsMarker.setLatLng(ll);if(!gpsMap.hasLayer(gpsMarker))gpsMarker.addTo(gpsMap);if(route.length===1)gpsMap.setView(ll,17);else gpsMap.panTo(ll,{animate:true,duration:.35})}
+ document.getElementById('gpsStatus').textContent='GPS ativo · precisão aproximada de '+Math.round(point.accuracy)+' m. Mantenha a tela ligada para registrar o percurso.';
+}
+function gpsOnError(err){
+ const msg=err.code===1?'Permissão de localização negada. Ative a localização para o Project 2027 nos ajustes do iPhone.':err.code===2?'Sinal GPS indisponível. Tente ir para uma área aberta.':'O GPS demorou para responder. Verifique a localização e tente novamente.';
+ document.getElementById('gpsStatus').textContent=msg;
+ if(gpsWatchId!==null){navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null}
+ if(gpsRun&&gpsRun.status==='running'){gpsRun.elapsedSeconds=gpsElapsed();gpsRun.startedAt=null;gpsRun.status='paused';gpsPersist()}
+ gpsReleaseWakeLock();gpsRender();
+}
+async function gpsAcquireWakeLock(){try{if('wakeLock'in navigator)gpsWakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
+function gpsReleaseWakeLock(){if(gpsWakeLock){gpsWakeLock.release().catch(()=>{});gpsWakeLock=null}}
+function gpsStart(){
+ if(!navigator.geolocation){alert('Seu navegador não oferece GPS.');return}
+ gpsRun={status:'running',date:iso(),startedAt:Date.now(),elapsedSeconds:0,distanceM:0,route:[],startClock:new Date().toTimeString().slice(0,5)};
+ gpsLastRoute=[];gpsPersist();gpsStartWatch();gpsBeginTick();gpsInitMap();
+ if(gpsLine)gpsLine.setLatLngs([]);if(gpsMarker&&gpsMap&&gpsMap.hasLayer(gpsMarker))gpsMap.removeLayer(gpsMarker);
+}
+function gpsPause(){
+ if(!gpsRun)return;
+ gpsRun.elapsedSeconds=gpsElapsed();gpsRun.startedAt=null;gpsRun.status='paused';gpsPersist();
+ if(gpsWatchId!==null){navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null}
+ gpsReleaseWakeLock();gpsRender();
+}
+function gpsResume(){
+ if(!gpsRun)return;
+ gpsRun.status='running';gpsRun.startedAt=Date.now();gpsPersist();gpsStartWatch();gpsBeginTick();
+ if(gpsRun.route&&gpsRun.route.length)gpsDrawRoute(gpsRun.route);
+}
+function gpsBeginTick(){if(gpsTick)clearInterval(gpsTick);gpsTick=setInterval(()=>{if(gpsRun){gpsRender();gpsPersist()}else{clearInterval(gpsTick);gpsTick=null}},1000)}
+function gpsStopWatch(){if(gpsWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null;if(gpsTick){clearInterval(gpsTick);gpsTick=null}gpsReleaseWakeLock()}
+function gpsFinish(){
+ if(!gpsRun)return;
+ const sec=gpsElapsed(),km=(gpsRun.distanceM||0)/1000;
+ if(sec<1){alert('Inicie a corrida antes de finalizar.');return}
+ if(km<0.03&&!confirm('O GPS registrou menos de 30 metros. Deseja salvar mesmo assim?'))return;
+ const finished={...gpsRun,elapsedSeconds:sec,status:'finished'};
+ gpsStopWatch();gpsRouteForSave=(finished.route||[]).slice();gpsLastRoute=gpsRouteForSave.slice();
+ workType.value='Corrida';workDate.value=finished.date||iso();workStart.value=finished.startClock||new Date().toTimeString().slice(0,5);workEnd.value=new Date().toTimeString().slice(0,5);
+ workDuration.value=String(Math.max(1,Math.round(sec/60)));runKm.value=km.toFixed(2);runTime.value=gpsFormatTime(sec);calculatePace();
+ gpsRun=null;gpsPersist();saveWorkout();gpsRender();gpsDrawRoute(gpsLastRoute);
+}
+
 function renderAll(){
  let d=dayData(selectedDate),total=db.habits.length,done=db.habits.filter(h=>d.checks[h.id]).length,pct=total?Math.round(done/total*100):0;
  percent.textContent=pct+'%';progressBar.style.width=pct+'%';checkCount.textContent=done+' de '+total+' concluídas';waterMetric.textContent=((d.water||0)/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})+' / '+((d.waterGoal||2500)/1000).toLocaleString('pt-BR')+' L';
@@ -396,5 +529,7 @@ function resetData(){if(confirm('Apagar TODOS os dados salvos neste aparelho? Ex
 function init(){document.getElementById('trainingMountStrength').appendChild(document.getElementById('trainingWorkspace'));let today=iso();document.getElementById('reportStart').value=today.slice(0,7)+'-01';document.getElementById('reportEnd').value=today;let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';dietDate.value=photoDate.value=today;sleepDate.value=today;todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();loadProfile();loadSleepForm();renderAll();renderTrainingFiles();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
 checkDate.addEventListener('change',()=>{selectedDate=checkDate.value;loadCheckForm();renderAll()});
 init();
+if(gpsRun){if(gpsRun.status==='running'){const savedElapsed=gpsElapsed();gpsRun.elapsedSeconds=savedElapsed;gpsRun.startedAt=null;gpsRun.status='paused';gpsPersist()}gpsRender();gpsBeginTick()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gpsRun?.status==='running')gpsAcquireWakeLock()});
 </script>
 </body></html>
