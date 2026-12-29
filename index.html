@@ -179,168 +179,68 @@ textarea{min-height:105px}
 }
 
 
-/* ── Mobile button/layout alignment fix ─────────────────── */
-button,.btn{
- max-width:100%;
- white-space:normal;
- line-height:1.25;
- overflow-wrap:anywhere;
-}
-.row{
- flex-wrap:wrap;
- align-items:center;
-}
-.row>h2,.row>h3{min-width:0;flex:1 1 150px}
-.row>input,.row>select{flex:0 1 145px;min-width:0}
-.actions{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- align-items:stretch;
- gap:9px;
- width:100%;
-}
-.actions button{
- width:100%;
- min-width:0;
- min-height:46px;
- height:100%;
- margin:0;
- padding:11px 10px;
- display:flex;
- align-items:center;
- justify-content:center;
- text-align:center;
-}
-.form-actions{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- align-items:stretch;
- gap:9px;
-}
-.form-actions>*{
- width:100%;
- min-width:0;
- min-height:44px;
- margin:0;
-}
-.gps-controls{
- grid-template-columns:repeat(2,minmax(0,1fr));
- align-items:stretch;
-}
-.gps-controls button{width:100%;min-width:0}
-.card button.full,.card .full{width:100%;max-width:100%}
-.card .row{gap:9px}
-.card .row>button{flex:0 1 auto;max-width:48%}
-.card .row>h2+button{white-space:nowrap}
-button+button{margin-left:0}
-@media(max-width:480px){
- .actions,.form-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
- .actions button{font-size:12px;padding:10px 7px}
- .row{column-gap:8px;row-gap:9px}
- .row>input,.row>select{flex:1 1 120px;max-width:100%}
- .card .row>button{max-width:100%}
- .gps-controls button{padding:11px 8px;font-size:12px}
-}
-@media(max-width:350px){
- .actions,.form-actions,.gps-controls{grid-template-columns:minmax(0,1fr)}
- .actions button{min-height:43px}
-}
-
-
-
-/* Correção definitiva de largura dos campos em telas móveis */
-.formgrid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- width:100%;
- min-width:0;
-}
-.formgrid>.field,
-.subpanel,
-#trainingWorkspace,
-#trainingWorkspace .card{
- min-width:0;
- max-width:100%;
-}
-.formgrid>.field{width:100%;overflow:hidden}
-.formgrid input,
-.formgrid select,
-.formgrid textarea{
- display:block;
- box-sizing:border-box;
- width:100%;
- min-width:0;
- max-width:100%;
- font-size:14px;
- padding-left:9px;
- padding-right:9px;
-}
-.formgrid input[type="date"],
-.formgrid input[type="time"],
-.formgrid input[type="number"]{
- min-width:0;
- max-width:100%;
-}
-#runningFields .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-#runningFields .field{min-width:0;overflow:hidden}
-#runningFields input,
-#runningFields select{
- min-width:0;
- max-width:100%;
- width:100%;
- font-size:13px;
- padding-left:9px;
- padding-right:9px;
-}
-@media(max-width:480px){
- .formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .formgrid>.field{min-width:0}
- .formgrid input,.formgrid select{font-size:13px;padding:10px 8px}
- #runningFields .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:360px){
- .formgrid{grid-template-columns:minmax(0,1fr)}
- #runningFields .formgrid{grid-template-columns:minmax(0,1fr)}
-}
-
-
-.brand{display:flex;align-items:center;gap:9px}
-.brand-mark{width:30px;height:30px;display:block;border-radius:8px;object-fit:cover}
-@media(min-width:600px){.brand-mark{width:34px;height:34px}}
-
-
-/* Botões: quebrar linha naturalmente, sem cortar ou comprimir */
-.actions,
-.form-actions,
-.gps-controls{
- display:flex !important;
- flex-flow:row wrap !important;
- align-items:stretch;
- justify-content:flex-start;
- gap:9px;
- overflow:visible;
-}
-.actions > *,
-.form-actions > *,
-.gps-controls > *{
- flex:1 1 145px !important;
- width:auto !important;
- min-width:min(100%,145px) !important;
- max-width:100% !important;
- height:auto !important;
- min-height:44px;
- white-space:normal;
- overflow:visible;
- overflow-wrap:break-word;
- word-break:normal;
- margin:0 !important;
-}
-@media(max-width:380px){
+/* Ajustes mobile: botões em linhas próprias e campos sem zoom automático do iOS */
+@media(max-width:600px){
+ .actions,
+ .form-actions,
+ .gps-controls{
+  display:flex !important;
+  flex-direction:column !important;
+  flex-wrap:nowrap !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  gap:10px !important;
+  width:100% !important;
+  min-width:0 !important;
+  overflow:visible !important;
+ }
  .actions > *,
  .form-actions > *,
- .gps-controls > *{
-  flex-basis:100% !important;
-  min-width:100% !important;
+ .gps-controls > *,
+ .actions button,
+ .form-actions button,
+ .gps-controls button{
+  display:flex !important;
+  box-sizing:border-box !important;
+  flex:0 0 auto !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  min-height:46px !important;
+  height:auto !important;
+  margin:0 !important;
+  padding:12px 14px !important;
+  align-items:center !important;
+  justify-content:center !important;
+  text-align:center !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  overflow-wrap:break-word !important;
+  word-break:normal !important;
+ }
+ .card .row{
+  flex-wrap:wrap !important;
+  min-width:0 !important;
+ }
+ .card .row > button{
+  flex:0 0 100% !important;
+  width:100% !important;
+  max-width:100% !important;
+  white-space:normal !important;
+  margin:0 !important;
+ }
+ .card,.field,.formgrid,.formgrid > *, .row > *{
+  min-width:0 !important;
+  max-width:100%;
+  box-sizing:border-box;
+ }
+ input,select,textarea,
+ .formgrid input,.formgrid select,.formgrid textarea,
+ #runningFields input,#runningFields select{
+  box-sizing:border-box !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  font-size:16px !important;
  }
 }
 
