@@ -51,6 +51,12 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
 <main>
 <section class="page active" id="dashboard">
  <div class="card hero"><div class="eyebrow">Consistência acima da perfeição</div><div class="row"><div><div class="big" id="percent">0%</div><div class="small">das metas de hoje concluídas</div></div><div style="font-size:36px">◒</div></div><div class="progress"><span id="progressBar"></span></div><div class="small" id="checkCount">0 de 0 concluídas</div></div>
+ <div class="card"><div class="row"><h2>Minha planilha de treino</h2><span class="tag">PDF / JPEG</span></div>
+  <p class="notice">Guarde aqui sua planilha ou ficha de treino para consultar quando precisar. Você pode substituir ou adicionar outros arquivos.</p>
+  <input id="trainingFileInput" class="hidden" type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" onchange="saveTrainingFile(event)">
+  <button class="primary full" onclick="document.getElementById('trainingFileInput').click()">＋ Adicionar PDF ou JPEG</button>
+  <div id="trainingFileList"><div class="empty">Nenhum arquivo adicionado ainda.</div></div>
+ </div>
  <div class="grid">
   <div class="metric"><span>ÁGUA HOJE</span><strong id="waterMetric">0 / 2,5 L</strong><span>Meta inicial editável</span></div>
   <div class="metric"><span>TREINOS NO MÊS</span><strong id="workoutMetric">0</strong><span>Sessões registradas</span></div>
@@ -287,6 +293,24 @@ function renderAll(){
  renderLists();
 }
 function downloadReport(content,type,filename){let blob=new Blob([content],{type}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+const TRAINING_FILES_DB='project2027-training-files';
+function openTrainingFilesDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('Este navegador não oferece armazenamento de arquivos.'));return}let req=indexedDB.open(TRAINING_FILES_DB,1);req.onupgradeneeded=()=>{let db=req.result;if(!db.objectStoreNames.contains('files'))db.createObjectStore('files',{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Não foi possível abrir o armazenamento.'))})}
+async function saveTrainingFile(event){
+ const input=event.target,file=input.files&&input.files[0];if(!file)return;
+ const valid=file.type==='application/pdf'||file.type==='image/jpeg'||/\.(pdf|jpe?g)$/i.test(file.name);
+ if(!valid){alert('Escolha um arquivo PDF ou JPEG.');input.value='';return}
+ if(file.size>20*1024*1024){alert('O arquivo precisa ter até 20 MB.');input.value='';return}
+ try{const database=await openTrainingFilesDB();await new Promise((resolve,reject)=>{const tx=database.transaction('files','readwrite');tx.objectStore('files').put({id:Date.now()+'-'+Math.random().toString(16).slice(2),name:file.name,type:file.type|| (file.name.toLowerCase().endsWith('.pdf')?'application/pdf':'image/jpeg'),size:file.size,addedAt:new Date().toISOString(),blob:file});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Falha ao salvar arquivo.'));tx.onabort=()=>reject(tx.error||new Error('Salvamento cancelado.'))});database.close();input.value='';await renderTrainingFiles();alert('Arquivo adicionado à sua planilha de treino.')}catch(error){console.error(error);alert('Não foi possível salvar o arquivo. O armazenamento do navegador pode estar cheio ou indisponível.')}
+}
+async function renderTrainingFiles(){
+ const list=document.getElementById('trainingFileList');if(!list)return;
+ try{const database=await openTrainingFilesDB();const files=await new Promise((resolve,reject)=>{const tx=database.transaction('files','readonly'),req=tx.objectStore('files').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});database.close();
+ files.sort((a,b)=>String(b.addedAt).localeCompare(String(a.addedAt)));
+ if(!files.length){list.innerHTML='<div class="empty">Nenhum arquivo adicionado ainda.</div>';return}
+ list.innerHTML=files.map(f=>{const url=URL.createObjectURL(f.blob),size=f.size<1024*1024?(f.size/1024).toFixed(0)+' KB':(f.size/1024/1024).toFixed(1)+' MB';return '<div class="listitem"><div class="row"><div style="min-width:0;flex:1"><b style="overflow-wrap:anywhere">'+esc(f.name)+'</b><div class="small">'+(f.type==='application/pdf'?'PDF':'JPEG')+' · '+size+'</div></div><button class="danger" onclick="deleteTrainingFile(\''+f.id+'\')">Excluir</button></div><div class="actions" style="margin-top:9px"><a class="btn" style="text-align:center;flex:1;text-decoration:none" href="'+url+'" target="_blank" rel="noopener">Abrir arquivo</a><a class="btn" style="text-align:center;flex:1;text-decoration:none" href="'+url+'" download="'+esc(f.name)+'">Baixar cópia</a></div></div>'}).join('');
+ }catch(error){console.error(error);list.innerHTML='<div class="empty">Não foi possível acessar os arquivos salvos neste navegador.</div>'}
+}
+async function deleteTrainingFile(id){if(!confirm('Excluir este arquivo da sua planilha?'))return;try{const database=await openTrainingFilesDB();await new Promise((resolve,reject)=>{const tx=database.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});database.close();renderTrainingFiles()}catch(error){alert('Não foi possível excluir o arquivo.')}}
 function exportMonthlyReport(format){
  const from=document.getElementById('reportStart').value,to=document.getElementById('reportEnd').value;
  if(!from||!to){alert('Escolha as duas datas do relatório.');return}
@@ -314,7 +338,7 @@ function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'appli
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.days||!x.workouts||!x.measures||!x.notes)throw Error();if(confirm('Importar este backup e substituir os dados atuais?')){x.diets||=[];x.photos||=[];x.habits||=[];x.goals||={targetKm:21.1};x.profile||={};db=x;persist();alert('Backup importado.')}}catch(err){alert('Arquivo inválido ou incompatível.')}};r.readAsText(f);e.target.value=''}
 
 function resetData(){if(confirm('Apagar TODOS os dados salvos neste aparelho? Exporte um backup antes.')){localStorage.removeItem(KEY);db=fresh();persist();alert('Dados apagados.')}}
-function init(){let today=iso();document.getElementById('reportStart').value=today.slice(0,7)+'-01';document.getElementById('reportEnd').value=today;let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';dietDate.value=photoDate.value=today;todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();loadProfile();renderAll();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
+function init(){let today=iso();document.getElementById('reportStart').value=today.slice(0,7)+'-01';document.getElementById('reportEnd').value=today;let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';dietDate.value=photoDate.value=today;todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();loadProfile();renderAll();renderTrainingFiles();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
 checkDate.addEventListener('change',()=>{selectedDate=checkDate.value;loadCheckForm();renderAll()});
 init();
 </script>
