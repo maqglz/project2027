@@ -583,7 +583,8 @@ function saveWorkout(){
  let type=workType.value,km=type==='Corrida'?runKm.value:'';
  let exercises=type==='Musculação'?[...exerciseList.querySelectorAll('.exercise')].map(el=>({name:el.querySelector('.ex-name').value.trim(),load:el.querySelector('.ex-load').value,sets:el.querySelector('.ex-sets').value.trim()})).filter(x=>x.name||x.load||x.sets):[];
  let oldRun=editingWorkoutId?db.workouts.find(w=>w.id===editingWorkoutId):null;
- let durationValue=durationMinutes(workDuration.value);\n let x={id:editingWorkoutId||Date.now(),type,date:workDate.value||iso(),start:workStart.value,end:workEnd.value,duration:durationValue||'',km,runTime:type==='Corrida'?runTime.value:'',pace:type==='Corrida'?runPace.value:'',runKind:type==='Corrida'?runKind.value:'',split:type==='Musculação'?workSplit.value:'',exercises,focus:otherFocus.value,intensity:workIntensity.value,effort:workEffort.value,mood:workMood.value,pain:workPain.value,notes:workNotes.value,route:type==='Corrida'?(gpsRouteForSave||oldRun?.route||[]):[]};
+ let durationValue=durationMinutes(workDuration.value);
+ let x={id:editingWorkoutId||Date.now(),type,date:workDate.value||iso(),start:workStart.value,end:workEnd.value,duration:durationValue||'',km,runTime:type==='Corrida'?runTime.value:'',pace:type==='Corrida'?runPace.value:'',runKind:type==='Corrida'?runKind.value:'',split:type==='Musculação'?workSplit.value:'',exercises,focus:otherFocus.value,intensity:workIntensity.value,effort:workEffort.value,mood:workMood.value,pain:workPain.value,notes:workNotes.value,route:type==='Corrida'?(gpsRouteForSave||oldRun?.route||[]):[]};
  if(!x.duration&&!x.km&&!x.exercises.length&&!x.focus&&!x.notes&&!x.pain){alert('Preencha ao menos um dado do treino.');return}
  if(workDuration.value.trim()&&!durationValue){alert('Confira a duração: use o formato HH:MM, por exemplo 01:30.');return}
  if(type==='Corrida'&&x.runTime&&!parseRunTime(x.runTime)){alert('Use o tempo no formato MM:SS ou HH:MM:SS.');return}
