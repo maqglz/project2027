@@ -244,6 +244,63 @@ button+button{margin-left:0}
  .actions button{min-height:43px}
 }
 
+
+
+/* Correção definitiva de largura dos campos em telas móveis */
+.formgrid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ width:100%;
+ min-width:0;
+}
+.formgrid>.field,
+.subpanel,
+#trainingWorkspace,
+#trainingWorkspace .card{
+ min-width:0;
+ max-width:100%;
+}
+.formgrid>.field{width:100%;overflow:hidden}
+.formgrid input,
+.formgrid select,
+.formgrid textarea{
+ display:block;
+ box-sizing:border-box;
+ width:100%;
+ min-width:0;
+ max-width:100%;
+ font-size:14px;
+ padding-left:9px;
+ padding-right:9px;
+}
+.formgrid input[type="date"],
+.formgrid input[type="time"],
+.formgrid input[type="number"]{
+ min-width:0;
+ max-width:100%;
+}
+#runningFields .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#runningFields .field{min-width:0;overflow:hidden}
+#runningFields input,
+#runningFields select{
+ min-width:0;
+ max-width:100%;
+ width:100%;
+ font-size:13px;
+ padding-left:9px;
+ padding-right:9px;
+}
+@media(max-width:480px){
+ .formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .formgrid>.field{min-width:0}
+ .formgrid input,.formgrid select{font-size:13px;padding:10px 8px}
+ #runningFields .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:360px){
+ .formgrid{grid-template-columns:minmax(0,1fr)}
+ #runningFields .formgrid{grid-template-columns:minmax(0,1fr)}
+}
+
 </style>
 </head>
 <body>
