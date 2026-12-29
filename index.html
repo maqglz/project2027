@@ -244,6 +244,54 @@ textarea{min-height:105px}
  }
 }
 
+
+/* Correção da marca e navegação no iPhone */
+.brand{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ min-height:30px;
+}
+.brand-mark{
+ display:block;
+ width:28px !important;
+ height:28px !important;
+ max-width:28px !important;
+ max-height:28px !important;
+ flex:0 0 28px;
+ object-fit:contain;
+ border-radius:7px;
+}
+.tabs{
+ z-index:9999 !important;
+ pointer-events:auto !important;
+ touch-action:pan-x;
+ -webkit-overflow-scrolling:touch;
+ overscroll-behavior-x:contain;
+}
+.tabs button{
+ position:relative;
+ z-index:1;
+ pointer-events:auto !important;
+ flex-shrink:0 !important;
+}
+@media(max-width:600px){
+ .tabs{
+  left:8px !important;
+  right:8px !important;
+  width:auto !important;
+  max-width:none !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  justify-content:flex-start !important;
+ }
+ .tabs button{
+  flex:0 0 66px !important;
+  width:66px !important;
+  min-width:66px !important;
+ }
+}
+
 </style>
 </head>
 <body>
