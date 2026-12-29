@@ -307,6 +307,43 @@ button+button{margin-left:0}
 .brand{display:flex;align-items:center;gap:9px}
 .brand-mark{width:30px;height:30px;display:block;border-radius:8px;object-fit:cover}
 @media(min-width:600px){.brand-mark{width:34px;height:34px}}
+
+
+/* Botões: quebrar linha naturalmente, sem cortar ou comprimir */
+.actions,
+.form-actions,
+.gps-controls{
+ display:flex !important;
+ flex-flow:row wrap !important;
+ align-items:stretch;
+ justify-content:flex-start;
+ gap:9px;
+ overflow:visible;
+}
+.actions > *,
+.form-actions > *,
+.gps-controls > *{
+ flex:1 1 145px !important;
+ width:auto !important;
+ min-width:min(100%,145px) !important;
+ max-width:100% !important;
+ height:auto !important;
+ min-height:44px;
+ white-space:normal;
+ overflow:visible;
+ overflow-wrap:break-word;
+ word-break:normal;
+ margin:0 !important;
+}
+@media(max-width:380px){
+ .actions > *,
+ .form-actions > *,
+ .gps-controls > *{
+  flex-basis:100% !important;
+  min-width:100% !important;
+ }
+}
+
 </style>
 </head>
 <body>
