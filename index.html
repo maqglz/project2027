@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PROJECT 2027">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="assets/project2027-logo.svg">
+<link rel="apple-touch-icon" href="assets/project2027-logo.svg">
 <title>PROJECT 2027</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <style>
@@ -301,10 +303,14 @@ button+button{margin-left:0}
  #runningFields .formgrid{grid-template-columns:minmax(0,1fr)}
 }
 
+
+.brand{display:flex;align-items:center;gap:9px}
+.brand-mark{width:30px;height:30px;display:block;border-radius:8px;object-fit:cover}
+@media(min-width:600px){.brand-mark{width:34px;height:34px}}
 </style>
 </head>
 <body>
-<header><div class="brand">PROJECT 2027</div><div class="topline"><h1 id="pageTitle">Seu dia.</h1><div style="display:flex;align-items:center;gap:8px"><div class="date" id="todayLabel"></div><button id="themeToggle" onclick="toggleTheme()" aria-label="Alternar tema">☼</button></div></div></header>
+<header><div class="brand"><img src="assets/project2027-logo.svg" alt="" class="brand-mark">PROJECT 2027</div><div class="topline"><h1 id="pageTitle">Seu dia.</h1><div style="display:flex;align-items:center;gap:8px"><div class="date" id="todayLabel"></div><button id="themeToggle" onclick="toggleTheme()" aria-label="Alternar tema">☼</button></div></div></header>
 <main>
 <section class="page active" id="dashboard">
  <div class="card hero"><div class="eyebrow">Consistência acima da perfeição</div><div class="row"><div><div class="big" id="percent">0%</div><div class="small">das metas de hoje concluídas</div></div><div style="font-size:36px">◒</div></div><div class="progress"><span id="progressBar"></span></div><div class="small" id="checkCount">0 de 0 concluídas</div></div>
