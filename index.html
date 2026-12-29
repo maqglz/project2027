@@ -11,6 +11,11 @@
 <title>PROJECT 2027</title>
 <style>
 :root{--bg:#101310;--panel:#191e19;--panel2:#202720;--line:#303a30;--text:#edf1e9;--muted:#9aa597;--green:#788b53;--green2:#a3b879;--red:#b86b63;--radius:18px}
+:root[data-theme='light']{color-scheme:light;--bg:#eef0e9;--panel:#fff;--panel2:#f1f3ed;--line:#d8ded2;--text:#20271f;--muted:#687365;--green:#647a43;--green2:#536b35;--red:#a94f48}
+:root[data-theme='light'] header{background:rgba(238,240,233,.96)}
+:root[data-theme='light'] .tabs{background:rgba(255,255,255,.97)}
+:root[data-theme='light'] input,:root[data-theme='light'] select,:root[data-theme='light'] textarea{background:#f8faf6;color:var(--text)}
+:root[data-theme='light'] .subpanel,:root[data-theme='light'] .exercise{background:#f5f7f1}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 header{padding:22px 18px 14px;position:sticky;top:0;background:rgba(16,19,16,.96);backdrop-filter:blur(12px);z-index:5;border-bottom:1px solid #242b24}
 .brand{font-size:12px;letter-spacing:3px;color:var(--green2);font-weight:800}.topline{display:flex;justify-content:space-between;align-items:center;margin-top:9px}.topline h1{font-size:25px;margin:0;font-weight:750;letter-spacing:-.8px}.date{font-size:12px;color:var(--muted)}
@@ -42,7 +47,7 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
 </style>
 </head>
 <body>
-<header><div class="brand">PROJECT 2027</div><div class="topline"><h1 id="pageTitle">Seu dia.</h1><div class="date" id="todayLabel"></div></div></header>
+<header><div class="brand">PROJECT 2027</div><div class="topline"><h1 id="pageTitle">Seu dia.</h1><div style="display:flex;align-items:center;gap:8px"><div class="date" id="todayLabel"></div><button id="themeToggle" onclick="toggleTheme()" aria-label="Alternar tema">☼</button></div></div></header>
 <main>
 <section class="page active" id="dashboard">
  <div class="card hero"><div class="eyebrow">Consistência acima da perfeição</div><div class="row"><div><div class="big" id="percent">0%</div><div class="small">das metas de hoje concluídas</div></div><div style="font-size:36px">◒</div></div><div class="progress"><span id="progressBar"></span></div><div class="small" id="checkCount">0 de 0 concluídas</div></div>
@@ -223,6 +228,7 @@ function editWorkout(id){
 }
 function cancelWorkoutEdit(){clearWorkoutForm()}
 function saveMeasure(){let x={id:Date.now(),date:measureDate.value||iso(),weight:measureWeight.value,waist:measureWaist.value,chest:measureChest.value,arm:measureArm.value,leg:measureLeg.value};if(!Object.values(x).some(v=>v!==''&&v!==x.id&&v!==x.date)){alert('Informe ao menos uma medida.');return}db.measures.unshift(x);['measureWeight','measureWaist','measureChest','measureArm','measureLeg'].forEach(id=>document.getElementById(id).value='');persist();alert('Evolução registrada.')}
+function toggleTheme(){var t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;localStorage.setItem('project2027_theme',t);document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';document.querySelector('meta[name="theme-color"]').content=t==='light'?'#eef0e9':'#171b17'}
 function saveGoals(){db.goals.targetWeight=targetWeight.value;db.goals.targetKm=targetKm.value;persist();alert('Metas salvas.')}
 function saveNote(){let x={id:Date.now(),date:noteDate.value||iso(),category:noteCategory.value,title:noteTitle.value,body:noteBody.value};if(!x.title&&!x.body){alert('Escreva um título ou uma anotação.');return}db.notes.unshift(x);noteTitle.value='';noteBody.value='';persist();alert('Anotação salva.')}
 function removeItem(arr,id){if(confirm('Excluir este registro?')){db[arr]=db[arr].filter(x=>x.id!==id);persist()}}
@@ -245,7 +251,7 @@ function renderAll(){
 function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='project-2027-backup-'+iso()+'.json';a.click();URL.revokeObjectURL(url)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.days||!x.workouts||!x.measures||!x.notes)throw Error();if(confirm('Importar este backup e substituir os dados atuais?')){db=x;persist();alert('Backup importado.')}}catch(err){alert('Arquivo inválido ou incompatível.')}};r.readAsText(f);e.target.value=''}
 function resetData(){if(confirm('Apagar TODOS os dados salvos neste aparelho? Exporte um backup antes.')){localStorage.removeItem(KEY);db=fresh();persist();alert('Dados apagados.')}}
-function init(){let today=iso();todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();renderAll();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
+function init(){let today=iso();let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();renderAll();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
 checkDate.addEventListener('change',()=>{selectedDate=checkDate.value;loadCheckForm();renderAll()});
 init();
 </script>
