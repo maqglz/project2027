@@ -6,5 +6,12 @@
   "background_color": "#101310",
   "theme_color": "#171b17",
   "description": "Acompanhamento pessoal de saúde, treinos e evolução.",
-  "icons": []
+  "icons": [
+    {
+      "src": "assets/project2027-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
