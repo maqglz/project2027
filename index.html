@@ -165,7 +165,9 @@ function addHabit(){let n=prompt('Nome do novo hábito:');if(!n||!n.trim())retur
 function addWater(n){let d=dayData(selectedDate);d.water=(d.water||0)+n;persist();renderWater()}
 function renderWater(){let d=dayData(selectedDate),goal=Number(d.waterGoal)||2500;document.getElementById('waterCount').textContent=(d.water||0).toLocaleString('pt-BR')+' ml';document.getElementById('waterGoalText').textContent=goal;document.getElementById('waterBar').style.width=Math.min(100,(d.water||0)/goal*100)+'%'}
 function saveFood(){let d=dayData(selectedDate);d.foodNote=document.getElementById('foodNote').value;d.protein=document.getElementById('protein').value;d.calories=document.getElementById('calories').value;d.waterGoal=Number(document.getElementById('waterGoal').value)||2500;persist();alert('Alimentação salva.')}
-let editingWorkoutId=null;
+let editingWorkoutId=null;let trainingFilter='Todos';
+function setTrainingFilter(v){trainingFilter=v;renderLists()}
+function openWorkoutMode(v){showPage('training');workType.value=v;updateWorkoutFields();trainingFilter=v;renderLists()}
 function updateWorkoutFields(){
  const type=workType.value;
  strengthFields.classList.toggle('hidden',type!=='Musculação');
@@ -214,9 +216,10 @@ function saveWorkout(){
  if(!x.duration&&!x.km&&!x.exercises.length&&!x.focus&&!x.notes&&!x.pain){alert('Preencha ao menos um dado do treino.');return}
  if(x.duration&&(!Number.isFinite(Number(x.duration))||Number(x.duration)<1||Number(x.duration)>1440)){alert('Confira a duração: informe de 1 a 1440 minutos.');return}
  if(type==='Corrida'&&x.runTime&&!parseRunTime(x.runTime)){alert('Use o tempo no formato MM:SS ou HH:MM:SS.');return}
- if(editingWorkoutId){let i=db.workouts.findIndex(w=>w.id===editingWorkoutId);if(i>=0)db.workouts[i]=x;}
+ const wasEditing=editingWorkoutId!==null;
+ if(wasEditing){let i=db.workouts.findIndex(w=>w.id===editingWorkoutId);if(i>=0)db.workouts[i]=x;}
  else db.workouts.unshift(x);
- persist();clearWorkoutForm();alert(editingWorkoutId?'Treino atualizado.':'Treino registrado.');
+ persist();clearWorkoutForm();alert(wasEditing?'Treino atualizado.':'Treino registrado.');
 }
 function editWorkout(id){
  let x=db.workouts.find(w=>w.id===id);if(!x)return;
@@ -238,7 +241,7 @@ function saveNote(){let x={id:Date.now(),date:noteDate.value||iso(),category:not
 function removeItem(arr,id){if(confirm('Excluir este registro?')){db[arr]=db[arr].filter(x=>x.id!==id);persist()}}
 function renderLists(){
  workoutTotal.textContent=db.workouts.length+' sessões';
- workoutList.innerHTML=db.workouts.slice(0,30).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.type)}${x.split?' · '+esc(x.split):''}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${x.duration?esc(x.duration)+' min · ':''}${x.km?esc(x.km)+' km · ':''}${x.pace?'ritmo '+esc(x.pace)+'/km · ':''}${x.start?'início '+esc(x.start):''}</div>${x.exercises?.length?`<div class="small">${x.exercises.map(e=>esc(e.name)+(e.load?' — '+esc(e.load)+' kg':'')+(e.sets?' ('+esc(e.sets)+')':'')).join(' · ')}</div>`:''}${x.focus?`<div class="small">${esc(x.focus)}</div>`:''}${x.pain?`<div class="small">Dor/desconforto: ${esc(x.pain)}</div>`:''}${x.notes?`<p class="small">${esc(x.notes)}</p>`:''}<div class="actions"><button onclick="editWorkout(${x.id})">Editar</button><button class="danger" onclick="removeItem('workouts',${x.id})">Excluir</button></div></div>`).join('')||'<div class="empty">Nenhum treino registrado ainda.</div>';
+ workoutList.innerHTML=db.workouts.filter(x=>trainingFilter==='Todos'||x.type===trainingFilter||(trainingFilter==='Lutas'&&(x.type==='Muay Thai'||x.type==='Jiu-jitsu'))).slice(0,30).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.type)}${x.split?' · '+esc(x.split):''}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${x.duration?esc(x.duration)+' min · ':''}${x.km?esc(x.km)+' km · ':''}${x.pace?'ritmo '+esc(x.pace)+'/km · ':''}${x.start?'início '+esc(x.start):''}</div>${x.exercises?.length?`<div class="small">${x.exercises.map(e=>esc(e.name)+(e.load?' — '+esc(e.load)+' kg':'')+(e.sets?' ('+esc(e.sets)+')':'')).join(' · ')}</div>`:''}${x.focus?`<div class="small">${esc(x.focus)}</div>`:''}${x.pain?`<div class="small">Dor/desconforto: ${esc(x.pain)}</div>`:''}${x.notes?`<p class="small">${esc(x.notes)}</p>`:''}<div class="actions"><button onclick="editWorkout(${x.id})">Editar</button><button class="danger" onclick="removeItem('workouts',${x.id})">Excluir</button></div></div>`).join('')||'<div class="empty">Nenhum treino registrado ainda.</div>';
  measureList.innerHTML=db.measures.slice(0,15).map(x=>`<div class="listitem"><div class="row"><b>${x.weight?esc(x.weight)+' kg':'Medidas corporais'}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${[['Cintura',x.waist],['Peito',x.chest],['Braço',x.arm],['Perna',x.leg]].filter(a=>a[1]).map(a=>a[0]+': '+esc(a[1])+' cm').join(' · ')}</div><button class="danger" onclick="removeItem('measures',${x.id})">Excluir</button></div>`).join('')||'<div class="empty">Nenhuma medida registrada ainda.</div>';
  dietList.innerHTML=(db.diets||[]).map(x=>'<div class="listitem"><div class="row"><b>Alimentação</b><span class="tag">'+esc(x.date)+'</span></div><div class="small">'+(x.calories?esc(x.calories)+' kcal · ':'')+(x.protein?esc(x.protein)+' g de proteína':'')+'</div><p>'+esc(x.meals)+'</p>'+(x.notes?'<div class="small">'+esc(x.notes)+'</div>':'')+'<button class="danger" onclick="removeItem(\'diets\','+x.id+')">Excluir</button></div>').join('')||'<div class="empty">Nenhum registro alimentar ainda.</div>';
  photoList.innerHTML=(db.photos||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>'<div class="listitem"><div class="row"><b>'+esc(p.caption||'Foto de evolução')+'</b><span class="tag">'+esc(p.date)+'</span></div><img src="'+p.data+'" alt="Foto de evolução" loading="lazy" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin:8px 0"><button class="danger" onclick="deletePhoto('+p.id+')">Excluir foto</button></div>').join('')||'<div class="empty">Adicione fotos para acompanhar sua evolução.</div>';
