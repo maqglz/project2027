@@ -51,12 +51,7 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
 <main>
 <section class="page active" id="dashboard">
  <div class="card hero"><div class="eyebrow">Consistência acima da perfeição</div><div class="row"><div><div class="big" id="percent">0%</div><div class="small">das metas de hoje concluídas</div></div><div style="font-size:36px">◒</div></div><div class="progress"><span id="progressBar"></span></div><div class="small" id="checkCount">0 de 0 concluídas</div></div>
- <div class="card"><div class="row"><h2>Minha planilha de treino</h2><span class="tag">PDF / JPEG</span></div>
-  <p class="notice">Guarde aqui sua planilha ou ficha de treino para consultar quando precisar. Você pode substituir ou adicionar outros arquivos.</p>
-  <input id="trainingFileInput" class="hidden" type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" onchange="saveTrainingFile(event)">
-  <button class="primary full" onclick="document.getElementById('trainingFileInput').click()">＋ Adicionar PDF ou JPEG</button>
-  <div id="trainingFileList"><div class="empty">Nenhum arquivo adicionado ainda.</div></div>
- </div>
+ 
  <div class="grid">
   <div class="metric"><span>ÁGUA HOJE</span><strong id="waterMetric">0 / 2,5 L</strong><span>Meta inicial editável</span></div>
   <div class="metric"><span>TREINOS NO MÊS</span><strong id="workoutMetric">0</strong><span>Sessões registradas</span></div>
@@ -66,6 +61,15 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
  <div class="card"><div class="row"><h2>Checklist de hoje</h2><button onclick="showPage('checklist')">Ver tudo →</button></div><div id="dashChecks"></div></div>
  <div class="card"><h2>Acesso rápido</h2><div class="actions"><button onclick="showPage('training')">＋ Treino</button><button onclick="showPage('progress')">＋ Medida</button><button onclick="showPage('journal')">＋ Anotação</button></div></div>
 </section>
+<section class="page" id="plan">
+<div class="card"><div class="row"><h2>Minha planilha de treino</h2><span class="tag">PDF / JPEG</span></div>
+  <p class="notice">Guarde aqui sua planilha ou ficha de treino para consultar quando precisar. Você pode substituir ou adicionar outros arquivos.</p>
+  <input id="trainingFileInput" class="hidden" type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" onchange="saveTrainingFile(event)">
+  <button class="primary full" onclick="document.getElementById('trainingFileInput').click()">＋ Adicionar PDF ou JPEG</button>
+  <div id="trainingFileList"><div class="empty">Nenhum arquivo adicionado ainda.</div></div>
+ </div>
+</section>
+
 <section class="page" id="checklist">
  <div class="card"><div class="row"><h2>Check diário</h2><input id="checkDate" type="date" style="max-width:150px"></div><div class="notice">Marque o que realizou. As alterações ficam salvas automaticamente neste aparelho.</div></div>
  <div class="card"><h3>HÁBITOS E CUIDADOS</h3><div id="checkItems"></div><button class="full" style="margin-top:12px" onclick="addHabit()">＋ Adicionar hábito</button></div>
@@ -155,6 +159,7 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
 </main>
 <nav class="tabs">
 <button class="active" data-page="dashboard" onclick="showPage('dashboard')"><b>⌂</b>Hoje</button>
+<button data-page="plan" onclick="showPage('plan')"><b>▣</b>Planilha</button>
 <button data-page="checklist" onclick="showPage('checklist')"><b>✓</b>Checks</button>
 <button data-page="training" onclick="showPage('training')"><b>⌁</b>Treinos</button><button data-page="diet" onclick="showPage('diet')"><b>◒</b>Dieta</button>
 <button data-page="progress" onclick="showPage('progress')"><b>↗</b>Evolução</button>
@@ -180,7 +185,7 @@ function iso(d=new Date()){let z=new Date(d.getTime()-d.getTimezoneOffset()*6000
 function dayData(date){if(!db.days[date])db.days[date]={checks:{},water:0,waterGoal:2500,foodNote:'',protein:'',calories:''};return db.days[date]}
 let selectedDate=iso();
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));let names={dashboard:'Seu dia.',checklist:'Check diário.',training:'Treinamentos.',diet:'Alimentação.',progress:'Evolução.',journal:'Diário.',history:'Histórico.',profile:'Eu.'};document.getElementById('pageTitle').textContent=names[id];if(id==='checklist')loadCheckForm();renderAll();window.scrollTo(0,0)}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));let names={dashboard:'Seu dia.',plan:'Minha planilha.',checklist:'Check diário.',training:'Treinamentos.',diet:'Alimentação.',progress:'Evolução.',journal:'Diário.',history:'Histórico.',profile:'Eu.'};document.getElementById('pageTitle').textContent=names[id];if(id==='checklist')loadCheckForm();if(id==='plan')renderTrainingFiles();renderAll();window.scrollTo(0,0)}
 function renderChecks(container,date,limit){let d=dayData(date),items=db.habits.slice(0,limit||99);container.innerHTML=items.map(h=>`<div class="check"><input type="checkbox" id="c_${h.id}" ${d.checks[h.id]?'checked':''} onchange="toggleCheck('${h.id}',this.checked)"><label for="c_${h.id}">${esc(h.name)}<small>${esc(h.desc||'')}</small></label></div>`).join('')||'<div class="empty">Nenhum hábito cadastrado.</div>'}
 function toggleCheck(id,v){dayData(selectedDate).checks[id]=v;persist()}
 function loadCheckForm(){selectedDate=document.getElementById('checkDate').value||iso();let d=dayData(selectedDate);renderChecks(document.getElementById('checkItems'),selectedDate);document.getElementById('waterGoal').value=d.waterGoal;document.getElementById('foodNote').value=d.foodNote||'';document.getElementById('protein').value=d.protein||'';document.getElementById('calories').value=d.calories||'';renderWater()}
