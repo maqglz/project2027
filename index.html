@@ -176,6 +176,74 @@ textarea{min-height:105px}
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
 }
 
+
+/* ── Mobile button/layout alignment fix ─────────────────── */
+button,.btn{
+ max-width:100%;
+ white-space:normal;
+ line-height:1.25;
+ overflow-wrap:anywhere;
+}
+.row{
+ flex-wrap:wrap;
+ align-items:center;
+}
+.row>h2,.row>h3{min-width:0;flex:1 1 150px}
+.row>input,.row>select{flex:0 1 145px;min-width:0}
+.actions{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ align-items:stretch;
+ gap:9px;
+ width:100%;
+}
+.actions button{
+ width:100%;
+ min-width:0;
+ min-height:46px;
+ height:100%;
+ margin:0;
+ padding:11px 10px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+}
+.form-actions{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ align-items:stretch;
+ gap:9px;
+}
+.form-actions>*{
+ width:100%;
+ min-width:0;
+ min-height:44px;
+ margin:0;
+}
+.gps-controls{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ align-items:stretch;
+}
+.gps-controls button{width:100%;min-width:0}
+.card button.full,.card .full{width:100%;max-width:100%}
+.card .row{gap:9px}
+.card .row>button{flex:0 1 auto;max-width:48%}
+.card .row>h2+button{white-space:nowrap}
+button+button{margin-left:0}
+@media(max-width:480px){
+ .actions,.form-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .actions button{font-size:12px;padding:10px 7px}
+ .row{column-gap:8px;row-gap:9px}
+ .row>input,.row>select{flex:1 1 120px;max-width:100%}
+ .card .row>button{max-width:100%}
+ .gps-controls button{padding:11px 8px;font-size:12px}
+}
+@media(max-width:350px){
+ .actions,.form-actions,.gps-controls{grid-template-columns:minmax(0,1fr)}
+ .actions button{min-height:43px}
+}
+
 </style>
 </head>
 <body>
