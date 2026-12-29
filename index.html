@@ -134,7 +134,16 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
  </section>
 <section class="page" id="history">
  <div class="card"><h2>Histórico e dados</h2><p class="notice">Seus registros ficam armazenados localmente no navegador deste aparelho. Exporte um backup regularmente para não perder seus dados ao trocar de aparelho ou limpar o navegador.</p><div class="grid"><div class="metric"><span>TREINOS</span><strong id="histWorkouts">0</strong></div><div class="metric"><span>ANOTAÇÕES</span><strong id="histNotes">0</strong></div><div class="metric"><span>DIAS COM CHECKS</span><strong id="histDays">0</strong></div><div class="metric"><span>KM TOTAIS</span><strong id="histKm">0</strong></div></div></div>
- <div class="card"><h2>Backup</h2><div class="actions"><button class="primary" onclick="exportData()">Exportar backup</button><button onclick="document.getElementById('importFile').click()">Importar backup</button></div><input id="importFile" class="hidden" type="file" accept="application/json" onchange="importData(event)"><p class="notice" style="margin-top:12px">O backup inclui checklists, hidratação, treinos, medidas, metas e diário. Guarde o arquivo em local seguro.</p></div>
+ <div class="card"><h2>Relatório mensal</h2>
+ <p class="notice">Exporte somente os registros do período escolhido para compartilhar comigo e fazer sua análise mensal. O arquivo não altera nem apaga os dados do aplicativo.</p>
+ <div class="formgrid">
+  <div class="field"><label for="reportStart">De</label><input id="reportStart" type="date"></div>
+  <div class="field"><label for="reportEnd">Até</label><input id="reportEnd" type="date"></div>
+ </div>
+ <div class="actions"><button class="primary" onclick="exportMonthlyReport('json')">Exportar relatório JSON</button><button onclick="exportMonthlyReport('csv')">Exportar relatório CSV</button></div>
+ <p class="notice" style="margin-top:10px">O JSON mantém os dados organizados. O CSV abre em planilhas. Fotos entram como registros com data e legenda, sem incluir os arquivos de imagem.</p>
+ </div>
+ <div class="card"><h2>Backup completo</h2><div class="actions"><button class="primary" onclick="exportData()">Exportar backup</button><button onclick="document.getElementById('importFile').click()">Importar backup</button></div><input id="importFile" class="hidden" type="file" accept="application/json" onchange="importData(event)"><p class="notice" style="margin-top:12px">O backup inclui seus dados completos deste aparelho. Guarde o arquivo em local seguro.</p></div>
  <div class="card"><h2>Configurações</h2><button class="danger full" onclick="resetData()">Apagar todos os dados deste aparelho</button><p class="notice">Essa ação não pode ser desfeita sem um backup.</p></div>
 </section>
 </main>
@@ -277,11 +286,35 @@ function renderAll(){
  histWorkouts.textContent=db.workouts.length;histNotes.textContent=db.notes.length;histDays.textContent=Object.keys(db.days).filter(k=>Object.values(db.days[k].checks||{}).some(Boolean)).length;histKm.textContent=km.toLocaleString('pt-BR',{maximumFractionDigits:2});
  renderLists();
 }
+function downloadReport(content,type,filename){let blob=new Blob([content],{type}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportMonthlyReport(format){
+ const from=document.getElementById('reportStart').value,to=document.getElementById('reportEnd').value;
+ if(!from||!to){alert('Escolha as duas datas do relatório.');return}
+ if(from>to){alert('A data inicial precisa ser anterior ou igual à data final.');return}
+ const within=x=>x&&x.date&&x.date>=from&&x.date<=to;
+ const workouts=db.workouts.filter(within),measures=db.measures.filter(within),notes=db.notes.filter(within),diets=(db.diets||[]).filter(within);
+ const daily=Object.entries(db.days||{}).filter(([date])=>date>=from&&date<=to).sort((a,b)=>a[0].localeCompare(b[0])).map(([date,data])=>({date,...data}));
+ const photos=(db.photos||[]).filter(within).map(({id,date,caption})=>({id,date,caption:caption||''}));
+ const report={project:'Project 2027',reportPeriod:{from,to},generatedAt:new Date().toISOString(),profile:db.profile||{},goals:db.goals||{},habits:db.habits||[],summary:{workoutSessions:workouts.length,runs:workouts.filter(x=>x.type==='Corrida').length,strengthSessions:workouts.filter(x=>x.type==='Musculação').length,fightSessions:workouts.filter(x=>x.type==='Muay Thai'||x.type==='Jiu-jitsu').length,measures:measures.length,dietEntries:diets.length,dailyRecords:daily.length,journalEntries:notes.length,photoRecords:photos.length},workouts,measures,diets,dailyRecords:daily,journal:notes,photos};
+ const stamp=from+'_a_'+to;
+ if(format==='json'){downloadReport(JSON.stringify(report,null,2),'application/json;charset=utf-8','project-2027-relatorio-'+stamp+'.json');return}
+ const rows=[['categoria','data','detalhes']];
+ const add=(category,date,details)=>rows.push([category,date||'',JSON.stringify(details??{})]);
+ add('contexto','', {profile:report.profile,goals:report.goals,habits:report.habits,summary:report.summary});
+ workouts.forEach(x=>add('treino',x.date,x));
+ measures.forEach(x=>add('evolucao',x.date,x));
+ diets.forEach(x=>add('alimentacao',x.date,x));
+ daily.forEach(x=>add('registro_diario',x.date,x));
+ notes.forEach(x=>add('diario',x.date,x));
+ photos.forEach(x=>add('foto',x.date,x));
+ const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ downloadReport('\uFEFF'+csv,'text/csv;charset=utf-8','project-2027-relatorio-'+stamp+'.csv');
+}
 function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='project-2027-backup-'+iso()+'.json';a.click();URL.revokeObjectURL(url)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.days||!x.workouts||!x.measures||!x.notes)throw Error();if(confirm('Importar este backup e substituir os dados atuais?')){x.diets||=[];x.photos||=[];x.habits||=[];x.goals||={targetKm:21.1};x.profile||={};db=x;persist();alert('Backup importado.')}}catch(err){alert('Arquivo inválido ou incompatível.')}};r.readAsText(f);e.target.value=''}
 
 function resetData(){if(confirm('Apagar TODOS os dados salvos neste aparelho? Exporte um backup antes.')){localStorage.removeItem(KEY);db=fresh();persist();alert('Dados apagados.')}}
-function init(){let today=iso();let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';dietDate.value=photoDate.value=today;todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();loadProfile();renderAll();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
+function init(){let today=iso();document.getElementById('reportStart').value=today.slice(0,7)+'-01';document.getElementById('reportEnd').value=today;let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';dietDate.value=photoDate.value=today;todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();loadProfile();renderAll();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
 checkDate.addEventListener('change',()=>{selectedDate=checkDate.value;loadCheckForm();renderAll()});
 init();
 </script>
