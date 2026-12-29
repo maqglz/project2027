@@ -69,6 +69,27 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
   <div id="trainingFileList"><div class="empty">Nenhum arquivo adicionado ainda.</div></div>
  </div>
 </section>
+<section class="page" id="sleep">
+ <div class="card">
+  <div class="row"><h2>Registro de sono</h2><input id="sleepDate" type="date" style="max-width:150px" onchange="loadSleepForm()"></div>
+  <p class="notice">Registre seus horários e como acordou. Com o tempo, você consegue perceber padrões entre descanso, disposição e rendimento nos treinos.</p>
+  <div class="formgrid">
+   <div class="field"><label for="sleepBed">Que horas foi dormir?</label><input id="sleepBed" type="time"></div>
+   <div class="field"><label for="sleepWake">Que horas acordou?</label><input id="sleepWake" type="time"></div>
+  </div>
+  <div class="field"><label for="sleepQuality">Qualidade do sono</label><select id="sleepQuality"><option value="">Selecione</option><option value="1">1 — Muito ruim</option><option value="2">2 — Ruim</option><option value="3">3 — Regular</option><option value="4">4 — Boa</option><option value="5">5 — Muito boa</option></select></div>
+  <div class="field"><label for="sleepAwakenings">Quantas vezes acordou durante a noite?</label><input id="sleepAwakenings" type="number" min="0" max="30" step="1" placeholder="Ex.: 1"></div>
+  <div class="formgrid">
+   <div class="field"><label><input id="sleepCaffeine" type="checkbox" style="width:auto;margin-right:6px">Cafeína no fim do dia</label></div>
+   <div class="field"><label><input id="sleepAlcohol" type="checkbox" style="width:auto;margin-right:6px">Consumiu álcool</label></div>
+  </div>
+  <div class="field"><label for="sleepNotes">Observações</label><textarea id="sleepNotes" placeholder="Ex.: demorei para dormir, acordei cansado, tive um descanso ótimo..."></textarea></div>
+  <button class="primary full" onclick="saveSleep()">Salvar registro de sono</button>
+  <div id="sleepDuration" class="notice" style="margin-top:10px">Preencha os horários para calcular a duração aproximada.</div>
+ </div>
+ <div class="card"><h2>Histórico recente</h2><div id="sleepHistory"><div class="empty">Seus registros aparecerão aqui.</div></div></div>
+</section>
+
 
 <section class="page" id="checklist">
  <div class="card"><div class="row"><h2>Check diário</h2><input id="checkDate" type="date" style="max-width:150px"></div><div class="notice">Marque o que realizou. As alterações ficam salvas automaticamente neste aparelho.</div></div>
@@ -160,6 +181,7 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
 <nav class="tabs">
 <button class="active" data-page="dashboard" onclick="showPage('dashboard')"><b>⌂</b>Hoje</button>
 <button data-page="plan" onclick="showPage('plan')"><b>▣</b>Planilha</button>
+<button data-page="sleep" onclick="showPage('sleep')"><b>☾</b>Sono</button>
 <button data-page="checklist" onclick="showPage('checklist')"><b>✓</b>Checks</button>
 <button data-page="training" onclick="showPage('training')"><b>⌁</b>Treinos</button><button data-page="diet" onclick="showPage('diet')"><b>◒</b>Dieta</button>
 <button data-page="progress" onclick="showPage('progress')"><b>↗</b>Evolução</button>
@@ -178,14 +200,14 @@ const defaultHabits=[
  ['mental','Cuidar da saúde mental','Leitura, pausa ou autocuidado']
 ];
 let db=load();
-function load(){try{let x=JSON.parse(localStorage.getItem(KEY))||fresh();x.habits||=[];x.days||={};x.workouts||=[];x.measures||=[];x.notes||=[];x.diets||=[];x.photos||=[];x.goals||={targetKm:21.1};x.profile||={};return x}catch(e){return fresh()}}
-function fresh(){return {habits:defaultHabits.map(x=>({id:x[0],name:x[1],desc:x[2]})),days:{},workouts:[],measures:[],notes:[],diets:[],photos:[],profile:{},goals:{targetKm:21.1}}}
+function load(){try{let x=JSON.parse(localStorage.getItem(KEY))||fresh();x.habits||=[];x.days||={};x.workouts||=[];x.measures||=[];x.notes||=[];x.sleep||=[];x.diets||=[];x.photos||=[];x.goals||={targetKm:21.1};x.profile||={};return x}catch(e){return fresh()}}
+function fresh(){return {habits:defaultHabits.map(x=>({id:x[0],name:x[1],desc:x[2]})),days:{},workouts:[],measures:[],notes:[],sleep:[],diets:[],photos:[],profile:{},goals:{targetKm:21.1}}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
 function iso(d=new Date()){let z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
 function dayData(date){if(!db.days[date])db.days[date]={checks:{},water:0,waterGoal:2500,foodNote:'',protein:'',calories:''};return db.days[date]}
 let selectedDate=iso();
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));let names={dashboard:'Seu dia.',plan:'Minha planilha.',checklist:'Check diário.',training:'Treinamentos.',diet:'Alimentação.',progress:'Evolução.',journal:'Diário.',history:'Histórico.',profile:'Eu.'};document.getElementById('pageTitle').textContent=names[id];if(id==='checklist')loadCheckForm();if(id==='plan')renderTrainingFiles();renderAll();window.scrollTo(0,0)}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));let names={dashboard:'Seu dia.',plan:'Minha planilha.',sleep:'Sono e recuperação.',checklist:'Check diário.',training:'Treinamentos.',diet:'Alimentação.',progress:'Evolução.',journal:'Diário.',history:'Histórico.',profile:'Eu.'};document.getElementById('pageTitle').textContent=names[id];if(id==='checklist')loadCheckForm();if(id==='plan')renderTrainingFiles();if(id==='sleep')loadSleepForm();renderAll();window.scrollTo(0,0)}
 function renderChecks(container,date,limit){let d=dayData(date),items=db.habits.slice(0,limit||99);container.innerHTML=items.map(h=>`<div class="check"><input type="checkbox" id="c_${h.id}" ${d.checks[h.id]?'checked':''} onchange="toggleCheck('${h.id}',this.checked)"><label for="c_${h.id}">${esc(h.name)}<small>${esc(h.desc||'')}</small></label></div>`).join('')||'<div class="empty">Nenhum hábito cadastrado.</div>'}
 function toggleCheck(id,v){dayData(selectedDate).checks[id]=v;persist()}
 function loadCheckForm(){selectedDate=document.getElementById('checkDate').value||iso();let d=dayData(selectedDate);renderChecks(document.getElementById('checkItems'),selectedDate);document.getElementById('waterGoal').value=d.waterGoal;document.getElementById('foodNote').value=d.foodNote||'';document.getElementById('protein').value=d.protein||'';document.getElementById('calories').value=d.calories||'';renderWater()}
