@@ -296,6 +296,42 @@ textarea{min-height:105px}
 /* Limite rígido da logo no cabeçalho */
 header .brand{display:flex!important;align-items:center!important;min-height:28px!important;height:28px!important;overflow:visible!important}
 header .brand img.brand-mark{display:block!important;box-sizing:border-box!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;max-width:28px!important;max-height:28px!important;flex:0 0 28px!important;object-fit:contain!important}
+
+/* Navegação mobile/desktop: posição e área de toque sem transformações herdadas */
+nav.tabs{
+ position:fixed!important;
+ left:8px!important;
+ right:8px!important;
+ bottom:calc(8px + env(safe-area-inset-bottom))!important;
+ top:auto!important;
+ width:auto!important;
+ max-width:760px!important;
+ margin-left:auto!important;
+ margin-right:auto!important;
+ transform:none!important;
+ display:flex!important;
+ flex-wrap:nowrap!important;
+ overflow-x:auto!important;
+ overflow-y:hidden!important;
+ z-index:2147483000!important;
+ isolation:isolate;
+ pointer-events:auto!important;
+ touch-action:pan-x pan-y!important;
+}
+nav.tabs button[data-page]{
+ position:relative!important;
+ display:flex!important;
+ flex:0 0 66px!important;
+ width:66px!important;
+ min-width:66px!important;
+ max-width:66px!important;
+ min-height:54px!important;
+ margin:0!important;
+ pointer-events:auto!important;
+ touch-action:manipulation!important;
+ -webkit-user-select:none;
+ user-select:none;
+}
 </style>
 </head>
 <body>
@@ -465,6 +501,21 @@ header .brand img.brand-mark{display:block!important;box-sizing:border-box!impor
 <button data-page="journal" onclick="showPage('journal')"><b>▤</b>Diário</button>
 <button data-page="history" onclick="showPage('history')"><b>⋯</b>Mais</button><button data-page="profile" onclick="showPage('profile')"><b>♙</b>Eu</button>
 </nav>
+<script>
+/* Delegação de navegação: garante um único caminho de toque/click no menu */
+(function(){
+ const nav=document.querySelector('nav.tabs');
+ if(!nav)return;
+ nav.addEventListener('click',function(event){
+  const button=event.target.closest('button[data-page]');
+  if(!button||!nav.contains(button))return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const page=button.dataset.page;
+  if(page)showPage(page);
+ },true);
+})();
+</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 const KEY='project2027_v1';
