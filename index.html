@@ -204,6 +204,11 @@ function load(){try{let x=JSON.parse(localStorage.getItem(KEY))||fresh();x.habit
 function fresh(){return {habits:defaultHabits.map(x=>({id:x[0],name:x[1],desc:x[2]})),days:{},workouts:[],measures:[],notes:[],sleep:[],diets:[],photos:[],profile:{},goals:{targetKm:21.1}}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
 function iso(d=new Date()){let z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
+function sleepDuration(bed,wake){if(!bed||!wake)return null;let [bh,bm]=bed.split(':').map(Number),[wh,wm]=wake.split(':').map(Number);let mins=(wh*60+wm)-(bh*60+bm);if(mins<=0)mins+=1440;return mins}
+function updateSleepDuration(){let m=sleepDuration(sleepBed.value,sleepWake.value);sleepDuration.textContent=m===null?'Preencha os horários para calcular a duração aproximada.':'Duração aproximada: '+Math.floor(m/60)+' h '+(m%60)+' min';}
+function loadSleepForm(){let date=sleepDate.value||iso(),x=(db.sleep||[]).find(v=>v.date===date);sleepBed.value=x?.bed||'';sleepWake.value=x?.wake||'';sleepQuality.value=x?.quality||'';sleepAwakenings.value=x?.awakenings??'';sleepCaffeine.checked=!!x?.caffeine;sleepAlcohol.checked=!!x?.alcohol;sleepNotes.value=x?.notes||'';updateSleepDuration();renderSleepHistory()}
+function saveSleep(){let date=sleepDate.value;if(!date){alert('Escolha a data do sono.');return}let bed=sleepBed.value,wake=sleepWake.value;if((bed&&!wake)||(!bed&&wake)){alert('Preencha os dois horários ou deixe ambos vazios.');return}let awakenings=sleepAwakenings.value;if(awakenings!==''&&(!Number.isInteger(Number(awakenings))||Number(awakenings)<0||Number(awakenings)>30)){alert('Informe um número válido de despertares.');return}let x={date,bed,wake,quality:sleepQuality.value?Number(sleepQuality.value):null,awakenings:awakenings===''?null:Number(awakenings),caffeine:sleepCaffeine.checked,alcohol:sleepAlcohol.checked,notes:sleepNotes.value.trim()};db.sleep||=[];let i=db.sleep.findIndex(v=>v.date===date);if(i>=0)db.sleep[i]=x;else db.sleep.push(x);db.sleep.sort((a,b)=>b.date.localeCompare(a.date));localStorage.setItem(KEY,JSON.stringify(db));renderSleepHistory();updateSleepDuration();alert('Registro de sono salvo.')}
+function renderSleepHistory(){let el=document.getElementById('sleepHistory');if(!el)return;let rows=(db.sleep||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);el.innerHTML=rows.length?rows.map(x=>{let m=sleepDuration(x.bed,x.wake),duration=m===null?'Horários não informados':Math.floor(m/60)+' h '+(m%60)+' min';return '<div class="listitem"><div class="row"><b>'+new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})+'</b><span class="tag">'+duration+'</span></div><div class="small">'+(x.quality?'Qualidade: '+x.quality+'/5 · ':'')+(x.awakenings!==null&&x.awakenings!==undefined?x.awakenings+' despertares':'')+'</div><div class="small">'+[x.caffeine?'Cafeína tarde':'',x.alcohol?'Álcool':''].filter(Boolean).join(' · ')+'</div>'+(x.notes?'<p class="notice">'+esc(x.notes)+'</p>':'')+'</div>'}).join(''):'<div class="empty">Seus registros aparecerão aqui.</div>'}
 function dayData(date){if(!db.days[date])db.days[date]={checks:{},water:0,waterGoal:2500,foodNote:'',protein:'',calories:''};return db.days[date]}
 let selectedDate=iso();
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -257,7 +262,7 @@ function clearWorkoutForm(){
  workSplit.value='';runKind.value='Leve / regenerativa';workIntensity.value='';workMood.value='';
  exerciseList.innerHTML='';editingWorkoutId=null;
  saveWorkoutBtn.textContent='Salvar treino';cancelWorkoutEdit.classList.add('hidden');
- workDate.value=iso();workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();
+ workDate.value=iso();workStart.value=new Date().toTimeString().slice(0,5);sleepBed.addEventListener('change',updateSleepDuration);sleepWake.addEventListener('change',updateSleepDuration);updateWorkoutFields();
 }
 function saveWorkout(){
  let type=workType.value,km=type==='Corrida'?runKm.value:'';
@@ -346,7 +351,7 @@ function exportMonthlyReport(format){
  const workouts=db.workouts.filter(within),measures=db.measures.filter(within),notes=db.notes.filter(within),diets=(db.diets||[]).filter(within);
  const daily=Object.entries(db.days||{}).filter(([date])=>date>=from&&date<=to).sort((a,b)=>a[0].localeCompare(b[0])).map(([date,data])=>({date,...data}));
  const photos=(db.photos||[]).filter(within).map(({id,date,caption})=>({id,date,caption:caption||''}));
- const report={project:'Project 2027',reportPeriod:{from,to},generatedAt:new Date().toISOString(),profile:db.profile||{},goals:db.goals||{},habits:db.habits||[],summary:{workoutSessions:workouts.length,runs:workouts.filter(x=>x.type==='Corrida').length,strengthSessions:workouts.filter(x=>x.type==='Musculação').length,fightSessions:workouts.filter(x=>x.type==='Muay Thai'||x.type==='Jiu-jitsu').length,measures:measures.length,dietEntries:diets.length,dailyRecords:daily.length,journalEntries:notes.length,photoRecords:photos.length},workouts,measures,diets,dailyRecords:daily,journal:notes,photos};
+ const report={project:'Project 2027',reportPeriod:{from,to},generatedAt:new Date().toISOString(),profile:db.profile||{},goals:db.goals||{},habits:db.habits||[],summary:{workoutSessions:workouts.length,runs:workouts.filter(x=>x.type==='Corrida').length,strengthSessions:workouts.filter(x=>x.type==='Musculação').length,fightSessions:workouts.filter(x=>x.type==='Muay Thai'||x.type==='Jiu-jitsu').length,measures:measures.length,dietEntries:diets.length,sleepRecords:sleep.length,dailyRecords:daily.length,journalEntries:notes.length,photoRecords:photos.length},workouts,measures,diets,sleep,dailyRecords:daily,journal:notes,photos};
  const stamp=from+'_a_'+to;
  if(format==='json'){downloadReport(JSON.stringify(report,null,2),'application/json;charset=utf-8','project-2027-relatorio-'+stamp+'.json');return}
  const rows=[['categoria','data','detalhes']];
@@ -354,7 +359,7 @@ function exportMonthlyReport(format){
  add('contexto','', {profile:report.profile,goals:report.goals,habits:report.habits,summary:report.summary});
  workouts.forEach(x=>add('treino',x.date,x));
  measures.forEach(x=>add('evolucao',x.date,x));
- diets.forEach(x=>add('alimentacao',x.date,x));
+ diets.forEach(x=>add('alimentacao',x.date,x));sleep.forEach(x=>add('sono',x.date,x));
  daily.forEach(x=>add('registro_diario',x.date,x));
  notes.forEach(x=>add('diario',x.date,x));
  photos.forEach(x=>add('foto',x.date,x));
@@ -365,7 +370,7 @@ function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'appli
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.days||!x.workouts||!x.measures||!x.notes)throw Error();if(confirm('Importar este backup e substituir os dados atuais?')){x.diets||=[];x.photos||=[];x.habits||=[];x.goals||={targetKm:21.1};x.profile||={};db=x;persist();alert('Backup importado.')}}catch(err){alert('Arquivo inválido ou incompatível.')}};r.readAsText(f);e.target.value=''}
 
 function resetData(){if(confirm('Apagar TODOS os dados salvos neste aparelho? Exporte um backup antes.')){localStorage.removeItem(KEY);db=fresh();persist();alert('Dados apagados.')}}
-function init(){let today=iso();document.getElementById('reportStart').value=today.slice(0,7)+'-01';document.getElementById('reportEnd').value=today;let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';dietDate.value=photoDate.value=today;todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();loadProfile();renderAll();renderTrainingFiles();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
+function init(){let today=iso();document.getElementById('reportStart').value=today.slice(0,7)+'-01';document.getElementById('reportEnd').value=today;let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';dietDate.value=photoDate.value=today;sleepDate.value=today;todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();loadProfile();loadSleepForm();renderAll();renderTrainingFiles();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
 checkDate.addEventListener('change',()=>{selectedDate=checkDate.value;loadCheckForm();renderAll()});
 init();
 </script>
