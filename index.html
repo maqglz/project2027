@@ -292,10 +292,14 @@ textarea{min-height:105px}
  }
 }
 
+
+/* Limite rígido da logo no cabeçalho */
+header .brand{display:flex!important;align-items:center!important;min-height:28px!important;height:28px!important;overflow:visible!important}
+header .brand img.brand-mark{display:block!important;box-sizing:border-box!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;max-width:28px!important;max-height:28px!important;flex:0 0 28px!important;object-fit:contain!important}
 </style>
 </head>
 <body>
-<header><div class="brand"><img src="assets/project2027-logo.svg" alt="" class="brand-mark">PROJECT 2027</div><div class="topline"><h1 id="pageTitle">Seu dia.</h1><div style="display:flex;align-items:center;gap:8px"><div class="date" id="todayLabel"></div><button id="themeToggle" onclick="toggleTheme()" aria-label="Alternar tema">☼</button></div></div></header>
+<header><div class="brand"><img src="assets/project2027-logo.svg" alt="" class="brand-mark" width="28" height="28" style="display:block!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;max-width:28px!important;max-height:28px!important;flex:0 0 28px!important;object-fit:contain!important;">PROJECT 2027</div><div class="topline"><h1 id="pageTitle">Seu dia.</h1><div style="display:flex;align-items:center;gap:8px"><div class="date" id="todayLabel"></div><button id="themeToggle" onclick="toggleTheme()" aria-label="Alternar tema">☼</button></div></div></header>
 <main>
 <section class="page active" id="dashboard">
  <div class="card hero"><div class="eyebrow">Consistência acima da perfeição</div><div class="row"><div><div class="big" id="percent">0%</div><div class="small">das metas de hoje concluídas</div></div><div style="font-size:36px">◒</div></div><div class="progress"><span id="progressBar"></span></div><div class="small" id="checkCount">0 de 0 concluídas</div></div>
