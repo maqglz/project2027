@@ -59,7 +59,7 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
   <div class="metric"><span>KM REGISTRADOS</span><strong id="kmMetric">0 km</strong><span>Total acumulado</span></div>
  </div>
  <div class="card"><div class="row"><h2>Checklist de hoje</h2><button onclick="showPage('checklist')">Ver tudo →</button></div><div id="dashChecks"></div></div>
- <div class="card"><h2>Acesso rápido</h2><div class="actions"><button onclick="showPage('training')">＋ Treino</button><button onclick="showPage('progress')">＋ Medida</button><button onclick="showPage('journal')">＋ Anotação</button></div></div>
+ <div class="card"><h2>Acesso rápido</h2><div class="actions"><button onclick="showPage('strength')">＋ Musculação</button><button onclick="showPage('progress')">＋ Medida</button><button onclick="showPage('journal')">＋ Anotação</button></div></div>
 </section>
 <section class="page" id="plan">
 <div class="card"><div class="row"><h2>Minha planilha de treino</h2><span class="tag">PDF / JPEG</span></div>
@@ -97,11 +97,13 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
  <div class="card"><h3>HIDRATAÇÃO</h3><div class="row"><div><div class="big" id="waterCount">0 ml</div><div class="small">Meta: <span id="waterGoalText">2500</span> ml</div></div><div class="actions"><button onclick="addWater(250)">+250 ml</button><button onclick="addWater(500)">+500 ml</button><button onclick="addWater(-250)">−250 ml</button><button onclick="addWater(-500)">−500 ml</button></div></div><div class="progress"><span id="waterBar"></span></div><div class="field"><label>Meta diária de água (ml)</label><input id="waterGoal" type="number" min="250" step="250"></div></div>
  <div class="card"><h3>ALIMENTAÇÃO</h3><div class="field"><label>Resumo das refeições / observações</label><textarea id="foodNote" placeholder="Ex.: café da manhã, almoço, lanche, jantar..."></textarea></div><div class="formgrid"><div class="field"><label>Proteína (g), se souber</label><input id="protein" type="number" placeholder="Ex.: 120"></div><div class="field"><label>Calorias, se acompanhar</label><input id="calories" type="number" placeholder="Opcional"></div></div><button class="primary full" onclick="saveFood()">Salvar alimentação</button></div>
 </section>
-<section class="page" id="training">
- <div class="card"><h2>Áreas de treino</h2><div class="actions"><button id="filterAll" onclick="setTrainingFilter('Todos')">Todos</button><button id="filterStrength" onclick="openWorkoutMode('Musculação')">Musculação</button><button id="filterRunning" onclick="openWorkoutMode('Corrida')">Corrida</button><button id="filterFights" onclick="setTrainingFilter('Lutas')">Lutas</button></div><div class="small" id="trainingFilterStatus" style="margin-top:10px">Exibindo todos os treinos.</div></div>
+<section class="page" id="strength"><div id="trainingMountStrength"></div></section>
+ <section class="page" id="running"><div id="trainingMountRunning"></div></section>
+ <section class="page" id="otherTraining"><div id="trainingMountOther"></div></section>
+ <div id="trainingWorkspace">
  <div class="card">
   <h2>Registrar treinamento</h2>
-  <div class="field"><label>Modalidade</label><select id="workType" onchange="updateWorkoutFields()"><option>Musculação</option><option>Corrida</option><option>Muay Thai</option><option>Jiu-jitsu</option><option>Mobilidade</option><option>Outro</option></select></div>
+  <div class="field" id="modalityField"><label>Modalidade</label><select id="workType" onchange="updateWorkoutFields()"><option>Muay Thai</option><option>Jiu-jitsu</option><option>Mobilidade</option><option>Outro</option></select></div>
   <div class="formgrid">
    <div class="field"><label>Data</label><input id="workDate" type="date"></div>
    <div class="field"><label>Início</label><input id="workStart" type="time"></div>
@@ -144,8 +146,8 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
   </div>
   <div class="form-actions"><button class="primary" id="saveWorkoutBtn" onclick="saveWorkout()">Salvar treino</button><button type="button" id="cancelWorkoutEdit" class="hidden" onclick="cancelWorkoutEdit()">Cancelar edição</button></div>
  </div>
- <div class="card"><div class="row"><h2>Treinos registrados</h2><span class="tag" id="workoutTotal">0 sessões</span></div><div id="workoutList"></div></div>
-</section>
+ <div class="card"><div class="row"><h2 id="workoutListTitle">Registros</h2><span class="tag" id="workoutTotal">0 sessões</span></div><div id="workoutList"></div></div>
+</div>
 <section class="page" id="diet"><div class="card"><h2>Diário alimentar</h2><div class="field"><label>Data</label><input id="dietDate" type="date"></div><div class="field"><label>Refeições e alimentos</label><textarea id="dietMeals" placeholder="Café da manhã, almoço, lanche, jantar..."></textarea></div><div class="formgrid"><div class="field"><label>Calorias (kcal)</label><input id="dietCalories" type="number" min="0"></div><div class="field"><label>Proteína (g)</label><input id="dietProtein" type="number" min="0"></div></div><div class="field"><label>Observações</label><input id="dietNotes" placeholder="Fome, disposição, organização..."></div><button class="primary full" onclick="saveDiet()">Salvar alimentação</button></div><div class="card"><h2>Histórico alimentar</h2><div id="dietList"></div></div></section>
 <section class="page" id="progress">
  <div class="card"><h2>Registrar evolução</h2><div class="field"><label>Data</label><input id="measureDate" type="date"></div><div class="formgrid"><div class="field"><label>Peso (kg)</label><input id="measureWeight" type="number" step="0.1" placeholder="Ex.: 65.2"></div><div class="field"><label>Cintura (cm)</label><input id="measureWaist" type="number" step="0.1"></div><div class="field"><label>Peito (cm)</label><input id="measureChest" type="number" step="0.1"></div><div class="field"><label>Braço (cm)</label><input id="measureArm" type="number" step="0.1"></div><div class="field"><label>Perna (cm)</label><input id="measureLeg" type="number" step="0.1"></div></div><button class="primary full" onclick="saveMeasure()">Salvar evolução</button></div>
@@ -183,7 +185,10 @@ input,select,textarea{width:100%;background:#111611;color:var(--text);border:1px
 <button data-page="plan" onclick="showPage('plan')"><b>▣</b>Planilha</button>
 <button data-page="sleep" onclick="showPage('sleep')"><b>☾</b>Sono</button>
 <button data-page="checklist" onclick="showPage('checklist')"><b>✓</b>Checks</button>
-<button data-page="training" onclick="showPage('training')"><b>⌁</b>Treinos</button><button data-page="diet" onclick="showPage('diet')"><b>◒</b>Dieta</button>
+<button data-page="strength" onclick="showPage('strength')"><b>▥</b>Musculação</button>
+<button data-page="running" onclick="showPage('running')"><b>⌁</b>Corrida</button>
+<button data-page="otherTraining" onclick="showPage('otherTraining')"><b>◉</b>Outras</button>
+<button data-page="diet" onclick="showPage('diet')"><b>◒</b>Dieta</button>
 <button data-page="progress" onclick="showPage('progress')"><b>↗</b>Evolução</button>
 <button data-page="journal" onclick="showPage('journal')"><b>▤</b>Diário</button>
 <button data-page="history" onclick="showPage('history')"><b>⋯</b>Mais</button><button data-page="profile" onclick="showPage('profile')"><b>♙</b>Eu</button>
@@ -212,7 +217,27 @@ function renderSleepHistory(){let el=document.getElementById('sleepHistory');if(
 function dayData(date){if(!db.days[date])db.days[date]={checks:{},water:0,waterGoal:2500,foodNote:'',protein:'',calories:''};return db.days[date]}
 let selectedDate=iso();
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));let names={dashboard:'Seu dia.',plan:'Minha planilha.',sleep:'Sono e recuperação.',checklist:'Check diário.',training:'Treinamentos.',diet:'Alimentação.',progress:'Evolução.',journal:'Diário.',history:'Histórico.',profile:'Eu.'};document.getElementById('pageTitle').textContent=names[id];if(id==='checklist')loadCheckForm();if(id==='plan')renderTrainingFiles();if(id==='sleep')loadSleepForm();renderAll();window.scrollTo(0,0)}
+function showPage(id){
+ const isTraining=['strength','running','otherTraining'].includes(id);
+ if(isTraining){
+  const mount=document.getElementById(id==='strength'?'trainingMountStrength':id==='running'?'trainingMountRunning':'trainingMountOther');
+  mount.appendChild(document.getElementById('trainingWorkspace'));
+  if(editingWorkoutId===null){
+   if(id==='strength')workType.value='Musculação';
+   else if(id==='running')workType.value='Corrida';
+   else if(!['Muay Thai','Jiu-jitsu','Mobilidade','Outro'].includes(workType.value))workType.value='Muay Thai';
+   updateWorkoutFields();
+  }
+  trainingFilter=id==='strength'?'Musculação':id==='running'?'Corrida':'Outras';
+  document.getElementById('workoutListTitle').textContent=id==='strength'?'Histórico de musculação':id==='running'?'Histórico de corrida':'Histórico de outras modalidades';
+  document.getElementById('modalityField').classList.toggle('hidden',id!=='otherTraining');
+ }
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+ let names={dashboard:'Seu dia.',plan:'Minha planilha.',sleep:'Sono e recuperação.',checklist:'Check diário.',strength:'Musculação.',running:'Corrida.',otherTraining:'Outras modalidades.',diet:'Alimentação.',progress:'Evolução.',journal:'Diário.',history:'Histórico.',profile:'Eu.'};
+ document.getElementById('pageTitle').textContent=names[id]||'Project 2027';
+ if(id==='checklist')loadCheckForm();if(id==='plan')renderTrainingFiles();if(id==='sleep')loadSleepForm();renderAll();window.scrollTo(0,0)
+}
 function renderChecks(container,date,limit){let d=dayData(date),items=db.habits.slice(0,limit||99);container.innerHTML=items.map(h=>`<div class="check"><input type="checkbox" id="c_${h.id}" ${d.checks[h.id]?'checked':''} onchange="toggleCheck('${h.id}',this.checked)"><label for="c_${h.id}">${esc(h.name)}<small>${esc(h.desc||'')}</small></label></div>`).join('')||'<div class="empty">Nenhum hábito cadastrado.</div>'}
 function toggleCheck(id,v){dayData(selectedDate).checks[id]=v;persist()}
 function loadCheckForm(){selectedDate=document.getElementById('checkDate').value||iso();let d=dayData(selectedDate);renderChecks(document.getElementById('checkItems'),selectedDate);document.getElementById('waterGoal').value=d.waterGoal;document.getElementById('foodNote').value=d.foodNote||'';document.getElementById('protein').value=d.protein||'';document.getElementById('calories').value=d.calories||'';renderWater()}
@@ -220,9 +245,9 @@ function addHabit(){let n=prompt('Nome do novo hábito:');if(!n||!n.trim())retur
 function addWater(n){let d=dayData(selectedDate);d.water=Math.max(0,(Number(d.water)||0)+Number(n));persist();renderWater()}
 function renderWater(){let d=dayData(selectedDate),goal=Number(d.waterGoal)||2500;document.getElementById('waterCount').textContent=(d.water||0).toLocaleString('pt-BR')+' ml';document.getElementById('waterGoalText').textContent=goal;document.getElementById('waterBar').style.width=Math.min(100,(d.water||0)/goal*100)+'%'}
 function saveFood(){let d=dayData(selectedDate);d.foodNote=document.getElementById('foodNote').value;d.protein=document.getElementById('protein').value;d.calories=document.getElementById('calories').value;d.waterGoal=Number(document.getElementById('waterGoal').value)||2500;persist();alert('Alimentação salva.')}
-let editingWorkoutId=null;let trainingFilter='Todos';
-function setTrainingFilter(v){trainingFilter=v;if(v==='Lutas'){workType.value='Muay Thai';updateWorkoutFields()}renderLists()}
-function openWorkoutMode(v){showPage('training');workType.value=v;updateWorkoutFields();trainingFilter=v;renderLists()}
+let editingWorkoutId=null;let trainingFilter='Musculação';
+function setTrainingFilter(v){trainingFilter=v;renderLists()}
+function openWorkoutMode(v){showPage(v==='Musculação'?'strength':v==='Corrida'?'running':'otherTraining');if(v!=='Musculação'&&v!=='Corrida')workType.value=v;updateWorkoutFields();renderLists()}
 function updateWorkoutFields(){
  const type=workType.value;
  strengthFields.classList.toggle('hidden',type!=='Musculação');
@@ -283,7 +308,7 @@ function editWorkout(id){
  if(x.type==='Musculação'){workSplit.value=x.split||'';exerciseList.innerHTML='';(x.exercises||[]).forEach(e=>addExercise(e));if(!(x.exercises||[]).length&&x.load)addExercise({name:x.load});}
  else if(x.type==='Corrida'){runKm.value=x.km||'';runTime.value=x.runTime||'';runKind.value=x.runKind||'Leve / regenerativa';calculatePace();}
  else{otherFocus.value=x.focus||'';workIntensity.value=x.intensity||'';}
- saveWorkoutBtn.textContent='Salvar alterações';cancelWorkoutEdit.classList.remove('hidden');showPage('training');
+ saveWorkoutBtn.textContent='Salvar alterações';cancelWorkoutEdit.classList.remove('hidden');showPage(x.type==='Musculação'?'strength':x.type==='Corrida'?'running':'otherTraining');
 }
 function cancelWorkoutEdit(){clearWorkoutForm()}
 let editingMeasureId=null;
@@ -304,11 +329,9 @@ function editNote(id){let x=db.notes.find(v=>v.id===id);if(!x)return;editingNote
 
 function removeItem(arr,id){if(confirm('Excluir este registro?')){db[arr]=db[arr].filter(x=>x.id!==id);persist()}}
 function renderLists(){
- workoutTotal.textContent=db.workouts.length+' sessões';
- const filterLabels={Todos:'Exibindo todos os treinos.',Musculação:'Exibindo apenas musculação.',Corrida:'Exibindo apenas corrida.',Lutas:'Exibindo Muay Thai e jiu-jitsu. O formulário está pronto para registrar uma luta.'};
- const status=document.getElementById('trainingFilterStatus');if(status)status.textContent=filterLabels[trainingFilter]||'Exibindo treinos.';
- [['filterAll','Todos'],['filterStrength','Musculação'],['filterRunning','Corrida'],['filterFights','Lutas']].forEach(([id,value])=>{const b=document.getElementById(id);if(b)b.classList.toggle('filter-active',trainingFilter===value)});
- workoutList.innerHTML=db.workouts.filter(x=>trainingFilter==='Todos'||x.type===trainingFilter||(trainingFilter==='Lutas'&&(x.type==='Muay Thai'||x.type==='Jiu-jitsu'))).slice(0,30).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.type)}${x.split?' · '+esc(x.split):''}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${x.duration?esc(x.duration)+' min · ':''}${x.km?esc(x.km)+' km · ':''}${x.pace?'ritmo '+esc(x.pace)+'/km · ':''}${x.start?'início '+esc(x.start):''}</div>${x.exercises?.length?`<div class="small">${x.exercises.map(e=>esc(e.name)+(e.load?' — '+esc(e.load)+' kg':'')+(e.sets?' ('+esc(e.sets)+')':'')).join(' · ')}</div>`:''}${x.focus?`<div class="small">${esc(x.focus)}</div>`:''}${x.pain?`<div class="small">Dor/desconforto: ${esc(x.pain)}</div>`:''}${x.notes?`<p class="small">${esc(x.notes)}</p>`:''}<div class="actions"><button onclick="editWorkout(${x.id})">Editar</button><button class="danger" onclick="removeItem('workouts',${x.id})">Excluir</button></div></div>`).join('')||'<div class="empty">Nenhum treino registrado ainda.</div>';
+ const visibleWorkouts=db.workouts.filter(x=>trainingFilter==='Musculação'?x.type==='Musculação':trainingFilter==='Corrida'?x.type==='Corrida':x.type!=='Musculação'&&x.type!=='Corrida');
+ workoutTotal.textContent=visibleWorkouts.length+' sessões';
+ workoutList.innerHTML=visibleWorkouts.slice(0,30).map(x=>`<div class="listitem"><div class="row"><b>${esc(x.type)}${x.split?' · '+esc(x.split):''}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${x.duration?esc(x.duration)+' min · ':''}${x.km?esc(x.km)+' km · ':''}${x.pace?'ritmo '+esc(x.pace)+'/km · ':''}${x.start?'início '+esc(x.start):''}</div>${x.exercises?.length?`<div class="small">${x.exercises.map(e=>esc(e.name)+(e.load?' — '+esc(e.load)+' kg':'')+(e.sets?' ('+esc(e.sets)+')':'')).join(' · ')}</div>`:''}${x.focus?`<div class="small">${esc(x.focus)}</div>`:''}${x.pain?`<div class="small">Dor/desconforto: ${esc(x.pain)}</div>`:''}${x.notes?`<p class="small">${esc(x.notes)}</p>`:''}<div class="actions"><button onclick="editWorkout(${x.id})">Editar</button><button class="danger" onclick="removeItem('workouts',${x.id})">Excluir</button></div></div>`).join('')||'<div class="empty">Nenhum treino registrado ainda.</div>';
  measureList.innerHTML=db.measures.slice(0,15).map(x=>`<div class="listitem"><div class="row"><b>${x.weight?esc(x.weight)+' kg':'Medidas corporais'}</b><span class="tag">${esc(x.date)}</span></div><div class="small">${[['Cintura',x.waist],['Peito',x.chest],['Braço',x.arm],['Perna',x.leg]].filter(a=>a[1]).map(a=>a[0]+': '+esc(a[1])+' cm').join(' · ')}</div><button class="danger" onclick="removeItem('measures',${x.id})">Excluir</button></div>`).join('')||'<div class="empty">Nenhuma medida registrada ainda.</div>';
  dietList.innerHTML=(db.diets||[]).map(x=>'<div class="listitem"><div class="row"><b>Alimentação</b><span class="tag">'+esc(x.date)+'</span></div><div class="small">'+(x.calories?esc(x.calories)+' kcal · ':'')+(x.protein?esc(x.protein)+' g de proteína':'')+'</div><p>'+esc(x.meals)+'</p>'+(x.notes?'<div class="small">'+esc(x.notes)+'</div>':'')+'<button class="danger" onclick="removeItem(\'diets\','+x.id+')">Excluir</button></div>').join('')||'<div class="empty">Nenhum registro alimentar ainda.</div>';
  photoList.innerHTML=(db.photos||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>'<div class="listitem"><div class="row"><b>'+esc(p.caption||'Foto de evolução')+'</b><span class="tag">'+esc(p.date)+'</span></div><img src="'+p.data+'" alt="Foto de evolução" loading="lazy" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin:8px 0"><button class="danger" onclick="deletePhoto('+p.id+')">Excluir foto</button></div>').join('')||'<div class="empty">Adicione fotos para acompanhar sua evolução.</div>';
@@ -370,7 +393,7 @@ function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'appli
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.days||!x.workouts||!x.measures||!x.notes)throw Error();if(confirm('Importar este backup e substituir os dados atuais?')){x.diets||=[];x.photos||=[];x.habits||=[];x.goals||={targetKm:21.1};x.profile||={};db=x;persist();alert('Backup importado.')}}catch(err){alert('Arquivo inválido ou incompatível.')}};r.readAsText(f);e.target.value=''}
 
 function resetData(){if(confirm('Apagar TODOS os dados salvos neste aparelho? Exporte um backup antes.')){localStorage.removeItem(KEY);db=fresh();persist();alert('Dados apagados.')}}
-function init(){let today=iso();document.getElementById('reportStart').value=today.slice(0,7)+'-01';document.getElementById('reportEnd').value=today;let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';dietDate.value=photoDate.value=today;sleepDate.value=today;todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();loadProfile();loadSleepForm();renderAll();renderTrainingFiles();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
+function init(){document.getElementById('trainingMountStrength').appendChild(document.getElementById('trainingWorkspace'));let today=iso();document.getElementById('reportStart').value=today.slice(0,7)+'-01';document.getElementById('reportEnd').value=today;let t=localStorage.getItem('project2027_theme')||'dark';document.documentElement.dataset.theme=t;document.getElementById('themeToggle').textContent=t==='light'?'☾':'☼';dietDate.value=photoDate.value=today;sleepDate.value=today;todayLabel.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});['checkDate','workDate','measureDate','noteDate'].forEach(id=>document.getElementById(id).value=today);selectedDate=today;workStart.value=new Date().toTimeString().slice(0,5);updateWorkoutFields();loadCheckForm();loadProfile();loadSleepForm();renderAll();renderTrainingFiles();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(!localStorage.getItem('project2027_welcome')){localStorage.setItem('project2027_welcome','1')}}
 checkDate.addEventListener('change',()=>{selectedDate=checkDate.value;loadCheckForm();renderAll()});
 init();
 </script>
